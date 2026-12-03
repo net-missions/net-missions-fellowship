@@ -18,7 +18,13 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['"Outfit Variable"', 'system-ui', 'sans-serif'],
+				display: ['"Outfit Variable"', 'system-ui', 'sans-serif']
+			},
 			colors: {
+				ember: 'hsl(var(--ember))',
+				surface: 'hsl(var(--surface))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

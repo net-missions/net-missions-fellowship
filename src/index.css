@@ -9,7 +9,7 @@ All colors MUST be HSL.
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 20 14.3% 4.1%;
+    --foreground: 222 84% 5%;
 
     --card: 0 0% 100%;
     --card-foreground: 20 14.3% 4.1%;
@@ -17,14 +17,17 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 20 14.3% 4.1%;
 
-    --primary: 0 72.2% 50.6%;
+    --primary: 0 83% 42%;
+    /* Page colour behind the white panels. */
+    --surface: 210 40% 96%;
+    --ember: 0 79% 20%;
     --primary-foreground: 0 85.7% 97.3%;
 
-    --secondary: 60 4.8% 95.9%;
-    --secondary-foreground: 24 9.8% 10%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 60 4.8% 95.9%;
-    --muted-foreground: 25 5.3% 44.7%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
 
     --accent: 0 72.2% 50.6%;
     --accent-foreground: 0 85.7% 97.3%;
@@ -32,8 +35,8 @@ All colors MUST be HSL.
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 85.7% 97.3%;
 
-    --border: 20 5.9% 90%;
-    --input: 20 5.9% 90%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
     --ring: 0 72.2% 50.6%;
 
     /* Mission-specific colors */
@@ -114,6 +117,32 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-surface text-foreground antialiased;
   }
+}
+
+@layer components {
+  /* Red field of the loading screen. */
+  .bg-hero {
+    background: linear-gradient(160deg, hsl(0 83% 40%), hsl(0 79% 22%));
+  }
+}
+
+@layer components {
+  /* Photo wall behind the home headline. */
+  .wall-up { animation: wall-drift 60s linear infinite; }
+  .wall-down { animation: wall-drift 60s linear infinite reverse; }
+  .wall-wash {
+    background:
+      radial-gradient(42% 46% at 50% 48%, hsl(var(--surface) / 0.97) 45%, hsl(var(--surface) / 0.75) 70%, transparent 100%),
+      linear-gradient(to bottom, hsl(var(--surface)) 0%, hsl(var(--surface) / 0.08) 22%, hsl(var(--surface) / 0.08) 78%, hsl(var(--surface)) 100%);
+  }
+}
+
+@keyframes wall-drift {
+  to { transform: translateY(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-up, .wall-down { animation: none; }
 }
