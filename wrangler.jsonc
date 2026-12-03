@@ -1,0 +1,10 @@
+// Cloudflare deploy settings (`npx wrangler deploy`). The site is static files only.
+{
+  "name": "net-missions-fellowship",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Send /youth, /contact and so on to the app, the same as vercel.json does.
+    "not_found_handling": "single-page-application"
+  }
+}
