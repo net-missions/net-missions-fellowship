@@ -12,10 +12,12 @@ describe('loading screen', () => {
     document.body.style.overflow = '';
   });
 
-  it('shows photo tiles and the church name, and locks scrolling', () => {
+  it('shows the logo and the church name without photos, and locks scrolling', () => {
     render(<LoadingScreen />);
     expect(loader()).not.toBeNull();
-    expect(loader()?.querySelectorAll('[data-tile]').length).toBeGreaterThan(8);
+    const images = [...loader()!.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '');
+    expect(images.some((src) => /flame/.test(src))).toBe(true);
+    expect(images.every((src) => !/photos/.test(src))).toBe(true);
     expect(loader()?.textContent).toMatch(/Net\s+Missions\s+Fellowship/);
     expect(document.body.style.overflow).toBe('hidden');
   });

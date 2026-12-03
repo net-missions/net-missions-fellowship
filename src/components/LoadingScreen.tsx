@@ -1,25 +1,20 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import logo from '@/assets/net_logo.png';
+// The church logo cut into layers on one canvas, so its parts can move on their own.
+import base from '@/assets/logo/base.png';
+import flame from '@/assets/logo/flame.png';
+import legLeft from '@/assets/logo/leg-left.png';
+import legRight from '@/assets/logo/leg-right.png';
 import { church } from '@/content/church';
 
-// Photos from the church Facebook page, in grid order (the middle one is the group photo).
-const PHOTOS = [
-  'camp-1',
-  'camp-3',
-  'camp-2',
-  'worship',
-  'group',
-  'camp-7',
-  'camp-5',
-  'camp-4',
-  'camp-6',
-].map((name) => `/photos/loader/${name}.jpg`);
-
-const COLUMNS = 3;
 // Longest the screen can stay up, even if the page or GSAP stalls.
 const MAX_MS = 6500;
 export const LOADER_SEEN_KEY = 'nmf-loader-seen';
+
+// Sparks above the flame: sideways drift in pixels, size in pixels, delay in seconds.
+const EMBERS = [
+  [-34, 7, 0], [22, 5, 0.25], [-12, 4, 0.5], [38, 6, 0.7], [-46, 4, 0.9], [8, 7, 1.1], [-24, 5, 1.35], [48, 4, 1.55],
+];
 
 const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -40,24 +35,6 @@ const markSeen = () => {
   }
 };
 
-// An even 3 x 3 grid that fits the screen: wide cells on landscape, square on portrait.
-const layoutGrid = (width: number, height: number) => {
-  const narrow = width < 640;
-  const gap = narrow ? 8 : 14;
-  const aspect = width > height ? 4 / 3 : 1;
-  const fitWidth = (width - (narrow ? 24 : 96) - gap * 2) / COLUMNS;
-  const fitHeight = ((height - 150 - gap * 2) / COLUMNS) * aspect;
-  const w = Math.floor(Math.min(fitWidth, fitHeight, 400));
-  const h = Math.floor(w / aspect);
-  // col and row run -1, 0, 1 from the middle; x and y are the offset from the centre.
-  const tiles = PHOTOS.map((src, i) => {
-    const col = (i % COLUMNS) - 1;
-    const row = Math.floor(i / COLUMNS) - 1;
-    return { src, col, row, x: col * (w + gap), y: row * (h + gap) };
-  });
-  return { w, h, gap, tiles };
-};
-
 const pageLoaded = () =>
   new Promise<void>((resolve) => {
     if (document.readyState === 'complete') return resolve();
@@ -67,8 +44,6 @@ const pageLoaded = () =>
 const LoadingScreen = () => {
   const [show, setShow] = useState(() => !alreadySeen() && !prefersReducedMotion());
   const rootRef = useRef<HTMLDivElement>(null);
-  // Layout is fixed for the one time the screen shows.
-  const grid = useMemo(() => layoutGrid(window.innerWidth, window.innerHeight), []);
 
   // Layout effect so the hidden starting states are set before the first paint.
   useLayoutEffect(() => {
@@ -91,68 +66,80 @@ const LoadingScreen = () => {
     const fallback = window.setTimeout(close, MAX_MS);
 
     const ctx = gsap.context(() => {
-      const els = gsap.utils.toArray<HTMLElement>('[data-tile]');
-      gsap.set('[data-badge]', { scale: 0 });
+      gsap.set('[data-base], [data-edge]', { scale: 0, rotate: -144 });
+      gsap.set('[data-leg], [data-flame], [data-bloom], [data-ember], [data-city]', { autoAlpha: 0 });
+      gsap.set('[data-flame]', { scale: 0 });
       gsap.set('[data-word]', { yPercent: 115 });
-      gsap.set('[data-city]', { autoAlpha: 0 });
 
-      const { tiles } = grid;
-
-      // 1. Photos slide in from outside into their places in the grid, middle one first.
       const intro = gsap
         .timeline()
+        // 1. The red shape spins into place.
+        .to('[data-base], [data-edge]', { scale: 1, rotate: 0, duration: 0.8, ease: 'back.out(1.5)' }, 0.1)
+        // 2. The two legs step up from below.
         .fromTo(
-          els,
-          {
-            x: (i) => tiles[i].col * window.innerWidth * 0.6,
-            y: (i) => tiles[i].row * window.innerHeight * 0.6,
-            scale: 0.7,
-            autoAlpha: 0,
-          },
-          {
-            x: 0,
-            y: 0,
-            scale: 1,
-            autoAlpha: 1,
-            duration: 0.9,
-            ease: 'expo.out',
-            stagger: { each: 0.07, grid: [COLUMNS, COLUMNS], from: 'center' },
-          },
+          '[data-leg]',
+          { yPercent: 22, rotate: (i) => (i === 0 ? 28 : -28) },
+          { autoAlpha: 1, yPercent: 0, rotate: 0, duration: 0.55, ease: 'back.out(2)', stagger: 0.1 },
+          0.6,
         )
-        // A slow, shared push-in while the grid is held.
-        .to('[data-stage]', { scale: 1.04, duration: 0.8, ease: 'sine.inOut' }, '>-0.2');
+        // 3. The flame catches, and light spreads from it.
+        .to('[data-flame]', { autoAlpha: 1, scale: 1, duration: 1, ease: 'elastic.out(1, 0.45)' }, 1)
+        .fromTo('[data-bloom]', { scale: 0.2 }, { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'power3.out' }, 1)
+        // 4. The name and city.
+        .to('[data-word]', { yPercent: 0, duration: 0.55, ease: 'back.out(1.7)', stagger: 0.09 }, 1.25)
+        .to('[data-city]', { autoAlpha: 1, duration: 0.4 }, 1.7);
 
-      // 2. Once the page has loaded, the photos are pulled into the centre and the logo
-      //    bursts out of them; 3. the screen lifts away like a curtain.
+      // The flame keeps flickering, and sparks keep rising from it.
+      const flicker = gsap.to('[data-flicker]', {
+        scaleY: 'random(0.95, 1.1)',
+        scaleX: 'random(0.94, 1.05)',
+        skewX: 'random(-4, 4)',
+        duration: 0.13,
+        repeat: -1,
+        repeatRefresh: true,
+        delay: 1.2,
+      });
+      const sparks = gsap.utils.toArray<HTMLElement>('[data-ember]').map((ember, i) => {
+        const [drift, , delay] = EMBERS[i];
+        return gsap.fromTo(
+          ember,
+          { x: drift * 0.3, y: 0, autoAlpha: 1, scale: 1 },
+          { x: drift, y: -130, autoAlpha: 0, scale: 0.3, duration: 1.3, ease: 'power1.out', repeat: -1, delay: 1.15 + delay, immediateRender: false },
+        );
+      });
+
+      // 5. Once the page has loaded, the logo flies to its place in the header
+      //    while the red fades to show the site.
       Promise.all([pageLoaded(), new Promise((r) => intro.eventCallback('onComplete', r))]).then(
         () => {
           if (done) return;
-          gsap
-            .timeline({ onComplete: close })
-            .to(els, {
-              x: (i) => -tiles[i].x,
-              y: (i) => -tiles[i].y,
-              scale: 0.1,
-              autoAlpha: 0,
-              duration: 0.55,
-              ease: 'power4.in',
-              stagger: { each: 0.03, grid: [COLUMNS, COLUMNS], from: 'edges' },
+          const mark = root?.querySelector('[data-mark]')?.getBoundingClientRect();
+          const target = document.querySelector('header img')?.getBoundingClientRect();
+          const outro = gsap.timeline({ delay: 0.45, onComplete: close });
+          outro
+            .add(() => {
+              flicker.kill();
+              gsap.set('[data-flicker]', { scale: 1, skewX: 0 });
+              sparks.forEach((spark) => spark.kill());
             })
-            .fromTo(
-              '[data-badge]',
-              { scale: 0, rotate: -120 },
-              { scale: 1, rotate: 0, duration: 0.75, ease: 'back.out(2.2)' },
-              '-=0.12',
-            )
-            .fromTo(
-              '[data-ring]',
-              { scale: 0.5, autoAlpha: 0.8 },
-              { scale: 4, autoAlpha: 0, duration: 1, ease: 'power2.out', immediateRender: false },
-              '<',
-            )
-            .to('[data-word]', { yPercent: 0, duration: 0.6, ease: 'power3.out', stagger: 0.08 }, '<0.15')
-            .to('[data-city]', { autoAlpha: 1, duration: 0.4 }, '<0.3')
-            .to(root, { yPercent: -100, duration: 0.75, ease: 'power3.inOut' }, '+=0.45');
+            .to('[data-text], [data-bloom], [data-ember], [data-edge], [data-skip]', { autoAlpha: 0, duration: 0.25 });
+          if (mark?.width && target?.width) {
+            outro
+              .to(
+                '[data-mark]',
+                {
+                  x: target.left + target.width / 2 - (mark.left + mark.width / 2),
+                  y: target.top + target.height / 2 - (mark.top + mark.height / 2),
+                  scale: target.width / mark.width,
+                  duration: 0.8,
+                  ease: 'power3.inOut',
+                },
+                '<',
+              )
+              .to('[data-backdrop]', { autoAlpha: 0, duration: 0.55, ease: 'power1.inOut' }, '<0.2');
+          } else {
+            outro.to(root, { autoAlpha: 0, duration: 0.5 }, '<');
+          }
         },
       );
     }, root ?? undefined);
@@ -164,7 +151,7 @@ const LoadingScreen = () => {
       document.body.style.overflow = overflow;
       done = true;
     };
-  }, [show, grid]);
+  }, [show]);
 
   if (!show) return null;
 
@@ -176,60 +163,61 @@ const LoadingScreen = () => {
       data-loader
       aria-hidden="true"
       onClick={() => setShow(false)}
-      className="bg-hero fixed inset-0 z-[100] cursor-pointer overflow-hidden rounded-b-[2.5rem] text-white"
+      className="fixed inset-0 z-[100] cursor-pointer overflow-hidden text-white"
     >
-      <div data-stage className="absolute inset-0 grid place-items-center">
-        <div
-          className="grid"
-          style={{ gridTemplateColumns: `repeat(${COLUMNS}, ${grid.w}px)`, gap: grid.gap }}
-        >
-          {grid.tiles.map((tile) => (
+      <div data-backdrop className="bg-hero absolute inset-0" />
+
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        <div className="relative">
+          <span
+            data-bloom
+            className="absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(255,170,90,0.5),transparent)]"
+          />
+          <div data-mark className="relative h-48 w-48 sm:h-60 sm:w-60">
+            {/* A thin white edge so the red logo stands out on the red screen. */}
             <img
-              key={tile.src}
-              data-tile
-              src={tile.src}
+              data-edge
+              src={base}
               alt=""
-              decoding="async"
-              onError={(event) => (event.currentTarget.style.visibility = 'hidden')}
-              className="invisible rounded-xl object-cover shadow-xl shadow-black/30 ring-1 ring-white/20 sm:rounded-2xl"
-              style={{
-                width: grid.w,
-                height: grid.h,
-                objectPosition: tile.src.endsWith('group.jpg') ? '50% 48%' : undefined,
-              }}
+              className="absolute inset-0 h-full w-full [filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]"
+            />
+            <img data-base src={base} alt="" className="absolute inset-0 h-full w-full" />
+            <img data-leg src={legLeft} alt="" className="absolute inset-0 h-full w-full origin-[41%_55%]" />
+            <img data-leg src={legRight} alt="" className="absolute inset-0 h-full w-full origin-[61%_55%]" />
+            <div data-flicker className="absolute inset-0 origin-[51%_53%]">
+              <img data-flame src={flame} alt="" className="absolute inset-0 h-full w-full origin-[51%_53%]" />
+            </div>
+          </div>
+          {EMBERS.map(([, size], i) => (
+            <span
+              key={i}
+              data-ember
+              className="invisible absolute left-1/2 top-[22%] rounded-full bg-[#ffc46b] shadow-[0_0_10px_2px_rgba(255,150,60,0.8)]"
+              style={{ width: size, height: size, marginLeft: -size / 2 }}
             />
           ))}
         </div>
-      </div>
 
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <div className="relative grid place-items-center">
-          <span data-ring className="absolute h-28 w-28 rounded-full border-2 border-white/70 opacity-0" />
-          <span
-            data-badge
-            className="grid h-24 w-24 place-items-center rounded-full bg-white shadow-2xl shadow-black/30 sm:h-28 sm:w-28"
-          >
-            <img src={logo} alt="" className="h-16 w-16 sm:h-20 sm:w-20" />
+        <div data-text className="relative flex flex-col items-center gap-3">
+          <span className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            {words.map((word, i) => (
+              <Fragment key={word}>
+                {i > 0 && ' '}
+                <span className="inline-block overflow-hidden pb-1 align-bottom">
+                  <span data-word className="inline-block">
+                    {word}
+                  </span>
+                </span>
+              </Fragment>
+            ))}
+          </span>
+          <span data-city className="text-sm uppercase tracking-[0.3em] text-white/75">
+            {church.city}
           </span>
         </div>
-        <span className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-          {words.map((word, i) => (
-            <Fragment key={word}>
-              {i > 0 && ' '}
-              <span className="inline-block overflow-hidden pb-1 align-bottom">
-                <span data-word className="inline-block">
-                  {word}
-                </span>
-              </span>
-            </Fragment>
-          ))}
-        </span>
-        <span data-city className="text-sm uppercase tracking-[0.3em] text-white/75">
-          {church.city}
-        </span>
       </div>
 
-      <span className="absolute inset-x-0 bottom-6 text-center text-xs text-white/60">Tap to skip</span>
+      <span data-skip className="absolute inset-x-0 bottom-6 text-center text-xs text-white/60">Tap to skip</span>
     </div>
   );
 };
