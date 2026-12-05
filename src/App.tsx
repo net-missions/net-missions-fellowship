@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import LoadingScreen from '@/components/LoadingScreen';
+import Placeholder from '@/components/Placeholder';
+import { placeholderFor } from '@/content/subdomains';
 import Home from './pages/Home';
 import Youth from './pages/Youth';
 import Contact from './pages/Contact';
@@ -19,11 +21,16 @@ export const AppRoutes = () => (
   </Routes>
 );
 
-const App = () => (
-  <BrowserRouter>
-    <LoadingScreen />
-    <AppRoutes />
-  </BrowserRouter>
-);
+const App = () => {
+  const placeholder = placeholderFor(window.location.hostname);
+  if (placeholder) return <Placeholder {...placeholder} />;
+
+  return (
+    <BrowserRouter>
+      <LoadingScreen />
+      <AppRoutes />
+    </BrowserRouter>
+  );
+};
 
 export default App;
