@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaf5">
+  <title>Check-in | Anchored Youth Camp 2026</title>
+  <meta name="description" content="For the camp team: arrival check-in.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NET Missions Fellowship">
+  <meta property="og:title" content="Check-in | Anchored Youth Camp 2026">
+  <meta property="og:description" content="For the camp team: arrival check-in.">
+  <meta property="og:url" content="https://anchored.netmissionsfellowship.com/checkin">
+  <meta property="og:image" content="https://anchored.netmissionsfellowship.com/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anchored Youth Camp 2026, December 20–23, NET Missions Fellowship, with the camp anchor">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <script type="module" crossorigin src="./assets/checkin-CVBPmcab.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/logic-Dp3qJWsu.js">
+  <link rel="modulepreload" crossorigin href="./assets/data-C_7Zue9w.js">
+  <link rel="modulepreload" crossorigin href="./assets/team-B_ILB_Yd.js">
+  <link rel="stylesheet" crossorigin href="./assets/logic-DbXBlFOu.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="./index.html"><img src="./anchor-mark.webp" alt="" width="34" height="46"><span><b>Anchored</b><small>NET Missions Fellowship&nbsp;· Youth Camp 2026</small></span></a>
+    <nav aria-label="Team"><a class="nav-back" href="./index.html" aria-label="Camp page">Camp page</a><a href="./checkin.html" aria-current="page">Check-in</a><a href="./admin.html">Admin</a></nav>
+  </header>
+  <main class="narrow desk" id="main">
+    <div class="page-head">
+      <h1>Check-in</h1>
+      <details class="menu" id="menu" hidden>
+        <summary>More</summary>
+        <div>
+          <button type="button" id="refresh">Refresh list</button>
+          <button type="button" id="signout">Sign out</button>
+        </div>
+      </details>
+    </div>
+    <p class="notice" id="demo" hidden>Practice mode: data is only on this device. Any password works. Use an email containing "admin" for admin.</p>
+    <form id="login" class="login" hidden>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <p class="alert" id="problem" role="alert"></p>
+      <button class="btn primary large block" type="submit">Check in</button>
+    </form>
+    <section id="app" hidden>
+      <div class="side">
+        <div class="progress">
+          <p><strong id="arrived">0</strong> <span id="expected"></span></p>
+          <progress id="bar" value="0" max="1" aria-label="Campers arrived"></progress>
+        </div>
+        <div class="search">
+          <input id="search" type="search" placeholder="Search name, city or guardian" aria-label="Search campers" autocomplete="off">
+          <div class="switch" id="tabs" role="group" aria-label="Show">
+            <button type="button" value="waiting" aria-pressed="true">Not arrived <b></b></button>
+            <button type="button" value="arrived" aria-pressed="false">Arrived <b></b></button>
+          </div>
+        </div>
+
+      </div>
+      <div class="results">
+        <p id="count" class="count" aria-live="polite"></p>
+        <ul id="list" class="list"></ul>
+      </div>
+    </section>
+  </main>
+  <dialog id="record" aria-labelledby="record-name"></dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>

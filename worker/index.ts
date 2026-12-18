@@ -8,8 +8,24 @@ type Env = { ASSETS: { fetch: (request: Request) => Promise<Response> } };
 const setMeta = (html: string, key: string, value: string) =>
   html.replace(new RegExp(`(<meta (?:name|property)="${key}" content=")[^"]*`), `$1${value}`);
 
+// anchored.netmissionsfellowship.com serves the camp site that lives in public/anchored/.
+const campHost = 'anchored';
+
+const serveCamp = async (request: Request, env: Env) => {
+  const url = new URL(request.url);
+  url.pathname = `/anchored${url.pathname}`;
+  const response = await env.ASSETS.fetch(new Request(url, request));
+  const location = response.headers.get('location');
+  if (!location) return response;
+  // Keep the /anchored folder out of redirects, so visitors only ever see the subdomain.
+  const headers = new Headers(response.headers);
+  headers.set('location', location.replace(/^(https?:\/\/[^/]+)?\/anchored(?=\/|$)/, '$1') || '/');
+  return new Response(null, { status: response.status, headers });
+};
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).hostname.split('.')[0] === campHost) return serveCamp(request, env);
     const response = await env.ASSETS.fetch(request);
     const { hostname, origin } = new URL(request.url);
     const placeholder = placeholderFor(hostname);
