@@ -4,9 +4,11 @@ import { darkPill, column, rule } from '@/lib/pill';
 import Hero from '@/components/Hero';
 import ServiceTimes from '@/components/ServiceTimes';
 import WatchOnline from '@/components/WatchOnline';
-import ChurchFamily from '@/components/ChurchFamily';
-import YouthCamp from '@/components/YouthCamp';
+import NetScene from '@/components/NetScene';
 import FindUs from '@/components/FindUs';
+import SketchGallery from '@/components/SketchGallery';
+import { lifeTogether } from '@/content/photos';
+import SundayInvite from '@/components/SundayInvite';
 
 const Home = () => (
   <>
@@ -15,8 +17,8 @@ const Home = () => (
       <h2 className="mb-6 text-3xl font-semibold tracking-[-0.025em]">Service times</h2>
       <ServiceTimes />
     </section>
-    <ChurchFamily />
-    <YouthCamp />
+    <NetScene />
+    <SketchGallery title="Life together" gallery={lifeTogether} />
     <WatchOnline />
     <FindUs />
     <section className={column}>
@@ -30,6 +32,7 @@ const Home = () => (
         </Link>
       </div>
     </section>
+    <SundayInvite />
   </>
 );
 

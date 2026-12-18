@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '@/App';
+import { church } from '@/content/church';
 
 const open = (path: string) =>
   render(
@@ -13,6 +14,7 @@ const h1 = () => screen.getByRole('heading', { level: 1 }).textContent;
 
 const pages: [string, RegExp][] = [
   ['/', /Net Missions\s+Fellowship/],
+  ['/about', /About us/],
   ['/youth', /Net Youth/],
   ['/contact', /Contact us/i],
 ];
@@ -31,6 +33,14 @@ describe('site', () => {
   it.each(pages)('%s does not ask for building funds', (path) => {
     const { container } = open(path);
     expect(container.textContent).not.toMatch(/building fund|new church building|₱|donat|\bgive\b/i);
+  });
+
+  it('/about shows the vision, every mission point and every core value', () => {
+    const { container } = open('/about');
+    for (const text of [church.vision, ...church.mission, ...church.coreValues]) {
+      expect(container.textContent).toContain(text);
+    }
+    expect(church.coreValues).toHaveLength(8);
   });
 
   it('shows a not found page for unknown addresses', () => {
@@ -63,16 +73,8 @@ describe('site', () => {
     }
   });
 
-  it('announces the youth camp until it ends, then hides it', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-23T20:00:00+08:00'));
-    const during = open('/youth');
-    expect(during.container.textContent).toMatch(/December 20–23, 2026/);
-    during.unmount();
-
-    vi.setSystemTime(new Date('2026-12-24T00:30:00+08:00'));
-    expect(open('/youth').container.textContent).not.toMatch(/Anchored/);
-    vi.useRealTimers();
+  it.each(['/', '/youth'])('%s has no youth camp notice', (path) => {
+    expect(open(path).container.textContent).not.toMatch(/Anchored|Youth Camp/);
   });
 
   it('links to every page from the header', () => {

@@ -1,12 +1,10 @@
 import PageIntro from '@/components/PageIntro';
-import YouthCamp from '@/components/YouthCamp';
 import { church } from '@/content/church';
 import { darkPill } from '@/lib/pill';
 
 const Youth = () => (
   <>
     <PageIntro title="Net Youth">The youth ministry of {church.name}.</PageIntro>
-    <YouthCamp />
     <div className="mx-auto max-w-3xl px-4 py-14 text-center">
       <p className="mx-auto max-w-xl text-lg [text-wrap:balance]">
         For gatherings and announcements, follow Net Youth on Facebook or send them a message there.

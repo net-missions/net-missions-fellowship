@@ -1,38 +1,29 @@
-import { ArrowDown, ArrowRight } from 'lucide-react';
 import { church } from '@/content/church';
 import { darkPill, softPill } from '@/lib/pill';
-import PhotoWall from '@/components/PhotoWall';
+import PhotoRow from '@/components/PhotoRow';
 
-const Hero = () => {
-  return (
-    <section className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden px-4 py-24">
-      <div className="absolute inset-0 -z-10">
-        <PhotoWall />
-      </div>
-      <div className="mx-auto max-w-4xl text-center">
-        <h1 className="text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-7xl md:text-[5.25rem]">
-          Net Missions <br />
-          <span className="text-primary">Fellowship</span>
-        </h1>
-
-        <p className="mt-6 text-lg leading-relaxed text-foreground/75 sm:text-xl">
-          <span className="block">
-            Join us {church.services[0].day} at {church.services[0].time}
-          </span>
-          <span className="block">in Greenhills, {church.city}.</span>
+const Hero = () => (
+  <section className="flex flex-col lg:min-h-[100svh] overflow-hidden pt-24 md:pt-28">
+    <div className="mx-auto w-full max-w-[96rem] px-5 md:px-[4vw]">
+      <h1 className="text-[clamp(3.25rem,16.5vw,6.5rem)] font-semibold leading-[0.94] tracking-[-0.055em] md:whitespace-nowrap md:text-[min(9.5vw,9.1rem)] [word-spacing:0.05em]">
+        Net Missions <span className="text-primary">Fellowship</span>
+      </h1>
+      <div className="mt-5 flex flex-col gap-5 md:mt-6 md:flex-row md:items-center md:justify-between">
+        <p className="max-w-[22em] text-balance text-lg leading-snug text-foreground/75 md:text-xl">
+          Join us {church.services[0].day} at {church.services[0].time} in Greenvalley, {church.city}.
         </p>
-
-        <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
-          <a className={`${darkPill} h-12 px-7`} href={church.directionsUrl} target="_blank" rel="noreferrer">
-            Get directions <ArrowRight className="h-4 w-4" />
+        <div className="flex gap-2.5">
+          <a className={`${darkPill} h-12 px-5 sm:px-7`} href={church.directionsUrl} target="_blank" rel="noreferrer">
+            Get directions
           </a>
-          <a className={`${softPill} h-12 bg-white/80 px-7 backdrop-blur hover:bg-white`} href="#services">
-            See service times <ArrowDown className="h-4 w-4" />
+          <a className={`${softPill} h-12 px-5 sm:px-7`} href="#services">
+            See service times
           </a>
         </div>
       </div>
-    </section>
-  );
-};
+    </div>
+    <PhotoRow />
+  </section>
+);
 
 export default Hero;

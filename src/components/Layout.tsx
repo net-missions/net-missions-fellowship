@@ -5,6 +5,7 @@ import Footer from '@/components/Footer';
 import { church } from '@/content/church';
 
 const titles: Record<string, string> = {
+  '/about': 'About us',
   '/youth': 'Net Youth',
   '/contact': 'Contact us',
 };
