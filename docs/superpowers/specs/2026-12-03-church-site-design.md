@@ -130,8 +130,8 @@ boats were tried here and taken out: they belong to the opening scene, not to ga
 - Red is for the logo and the main button only.
 - Core values are large words over sea water. The net lines that were behind them are gone: no webs.
 - The line drawings over photos are gone; photos show straight away.
-- Life together shows 14 photos in two rows. The section fits on one screen and holds still while the rows slide in
-  opposite directions; the page moves on once the last photo has been shown, after one screen of scrolling at most.
+- Life together shows 24 photos in two rows. The section fits on one screen and holds still while the rows slide in
+  opposite directions; the page moves on once the last photo has been shown, after 1.2 screens of scrolling at most.
   Visitors can swipe a row too. With reduced motion nothing is held and the rows only move by hand.
 - The loading screen starts under water in the same blues: the logo rises, the straw brush marks the city, and the water
   drains to the waterline of the home page (or off the screen on other pages). Shown once a visit, never with reduced
