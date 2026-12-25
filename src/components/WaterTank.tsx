@@ -3,7 +3,8 @@
 // Changes for this site: the Framer controls are gone, the characters' colour and place are props,
 // each character drifts back to its own place in the row so the word stays readable,
 // a sudden change of shape refills the water,
-// and a parent can make something land on the water through `splashRef`.
+// a parent can make something land on the water through `splashRef`,
+// the fish swim in loose groups and dart away from trouble, a long slow wave joins the swell, and a parent can read the water's surface through `surfaceRef`.
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
@@ -144,8 +145,10 @@ export interface FlotsamCisternProps {
     digitColor?: string
     /** Where the row of characters drops in, as a share of the frame's width. */
     rowX?: number
-    /** Filled with a function that drops something on the water: centre and width, as shares of the frame. */
-    splashRef?: { current: ((x: number, width: number) => void) | null }
+    /** Filled with a function that drops something on the water: centre and width, as shares of the frame, and how hard (1 is a cast net). */
+    splashRef?: { current: ((x: number, width: number, force?: number) => void) | null }
+    /** Filled with a function that gives the height of the water at each x, as shares of the frame. */
+    surfaceRef?: { current: ((xs: number[]) => number[]) | null }
     /** Tuning constants behind the look. */
     advanced?: Partial<Advanced>
     style?: CSSProperties
@@ -223,6 +226,10 @@ const SEED_K = 0.885
 const SWELL_A = 0.006
 const SWELL_L1 = 0.62
 const SWELL_L2 = 0.29
+// a long wave under the other two, wide enough to carry a boat
+const SWELL_L3 = 1.7
+const SWELL_A3 = 1.25
+const SWELL_W3 = 0.95
 const SWELL_W1 = 1.05
 const SWELL_W2 = 1.6
 // Stirring: a solid hand that pushes the water aside, as the original's
@@ -238,6 +245,8 @@ const HOLD_TAU = 0.03
 // The drawn water field's time constant (s); see the density pass.
 const SURF_TAU = 0.04
 const DENS_K = 0.5
+// The water is drawn this much above the grid's own surface, in cells (measured).
+const SURFACE_RIM = 0.35
 
 // Entrance (measured).
 const FILL_TIME = 1.0
@@ -1456,7 +1465,8 @@ uniform vec2 uEdge; // kernel radius, as a share of the frame
 uniform vec2 uDUV;  // the field's share of its texture (sized in steps)
 uniform vec4 uSwell; // amplitude (frame heights), two wavenumbers (per frame width), time
 float swell(float x) {
-    return uSwell.x * (sin(x * uSwell.y - uSwell.w * ${SWELL_W1.toFixed(3)}) + 0.45 * sin(x * uSwell.z + uSwell.w * ${SWELL_W2.toFixed(3)} + 1.3));
+    return uSwell.x * (sin(x * uSwell.y - uSwell.w * ${SWELL_W1.toFixed(3)}) + 0.45 * sin(x * uSwell.z + uSwell.w * ${SWELL_W2.toFixed(3)} + 1.3)
+        + ${SWELL_A3.toFixed(3)} * sin(x * uSwell.y * ${(SWELL_L1 / SWELL_L3).toFixed(5)} - uSwell.w * ${SWELL_W3.toFixed(3)} + 0.6));
 }
 float dens(vec2 uv) {
     uv.y -= swell(uv.x);
@@ -1654,17 +1664,31 @@ void main() {
     } else if (vKind < 1.5) {
         // fish, nose at +x, back at +y; uv spans the quad (aspect 1 : 0.62)
         vec2 p = vec2(vUV.x, vUV.y * 0.62);
-        float body = sdEll(p, vec2(0.12, 0.0), vec2(0.6, 0.33));
-        float tx = -0.4 - p.x;
-        float ty = p.y - vP * 0.35 * max(tx, 0.0);
-        float tail = max(abs(ty) - (0.07 + 0.7 * tx), max(-tx - 0.02, tx - 0.54));
-        tail = max(tail, 0.8 * (tx - 0.42) - abs(ty));
+        // how hard it is swimming and where it is in the stroke
+        float amp = floor(vP / 8.0) / 20.0;
+        float ph = vP - 8.0 * floor(vP / 8.0) - 0.5;
+        // the stroke runs down the body and grows toward the tail
+        float back = clamp((0.4 - p.x) / 1.35, 0.0, 1.0);
+        p.y += amp * 0.2 * back * back * sin(ph - 3.0 * back);
+        float body = sdEll(p, vec2(0.14, 0.0), vec2(0.58, 0.31));
+        // narrowing to the root of the tail
+        float root = sdCapsule(p, vec2(-0.1, 0.0), vec2(-0.48, 0.0), 0.075);
+        float join = clamp(0.5 + 0.5 * (root - body) / 0.2, 0.0, 1.0);
+        body = mix(root, body, join) - 0.2 * join * (1.0 - join);
+        // the tail beats toward and away from the viewer, so it looks shorter and longer
+        float tx = (-0.42 - p.x) / (1.0 - 0.34 * amp * (0.5 + 0.5 * cos(ph - 2.6)));
+        float ty = p.y;
+        float tail = max(abs(ty) - (0.06 + 0.72 * tx), max(-tx - 0.02, tx - 0.52));
+        tail = max(tail, 0.8 * (tx - 0.38) - abs(ty));
         float fin = sdCapsule(p, vec2(0.14, 0.26), vec2(-0.14, 0.33), 0.05);
         float sd = min(min(body, tail), fin);
         float aa = fwidth(sd) + 1e-4;
         cov = 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, sd);
         col *= 0.84 + 0.3 * smoothstep(0.22, -0.22, p.y);
         col = mix(col, col * 0.8, 1.0 - smoothstep(-aa, aa, max(tail, -body)));
+        // the side fin, sculling as it glides
+        float side = sdCapsule(p, vec2(0.2, -0.07), vec2(0.03, -0.15 - 0.06 * sin(ph * 0.5)), 0.045);
+        col = mix(col, col * 0.91, 1.0 - smoothstep(-aa, aa, side));
         float eye = length(p - vec2(0.5, 0.06)) - 0.05;
         col = mix(col, vec3(0.07, 0.09, 0.12), 1.0 - smoothstep(-aa, aa, eye));
         dryA = 0.0;
@@ -1821,11 +1845,25 @@ interface Fish {
     speed: number
     L: number
     col: V3
-    yT: number
     phase: number
-    turn: number
     vx: number
     vy: number
+    /** its place in its group, from the group's middle (S) */
+    ox: number
+    oy: number
+    /** 0..1: how hard it is kicking; between kicks it glides */
+    kick: number
+    beat: number
+    /** 0..1: how frightened it is, and which way is out */
+    fear: number
+    out: number
+    pitch: number
+}
+/** Where a group of fish is heading, as shares of the frame (y from the top). */
+interface School {
+    x: number
+    y: number
+    timer: number
 }
 interface Crab {
     x: number
@@ -1863,6 +1901,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
         digitColor = DEFAULTS.digitColor,
         rowX = 0.5,
         splashRef,
+        surfaceRef,
         advanced,
         style,
     } = props
@@ -2241,6 +2280,13 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
         const probeOut = new Float64Array(3)
         const flowOut = new Float64Array(3)
         let fish: Fish[] = []
+        // two groups, roaming apart; one fish in four keeps to itself
+        const schools: School[] = [
+            { x: 0.3, y: 0.76, timer: 5 },
+            { x: 0.7, y: 0.84, timer: 8 },
+        ]
+        const roam = mulberry(977)
+        const LONER = 3
         let crabs: Crab[] = []
         let kelp: Kelp[] = []
         let lifeKey = ""
@@ -2418,7 +2464,6 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                     for (const f of fish) {
                         f.x = nh + (f.x - oh) * sx
                         f.y = nh + (f.y - oh) * sy
-                        f.yT = nh + (f.yT - oh) * sy
                     }
                     densDirty = true
                     disturb()
@@ -2450,7 +2495,6 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                 for (const f of fish) {
                     f.x = tank.h + ((f.x - old.h) / old.Wm) * Wm
                     f.y = tank.h + ((f.y - old.h) / old.Hm) * Hm
-                    f.yT = tank.h + ((f.yT - old.h) / old.Hm) * Hm
                 }
             }
         }
@@ -2470,7 +2514,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             fish = []
             for (let i = 0; i < nf; i++) {
                 const old = prevFish[i]
-                const L = (0.075 + 0.02 * rnd()) * SIM_S
+                const L = (0.062 + 0.032 * rnd()) * SIM_S
                 const yf = 0.71 + 0.2 * rnd()
                 const f: Fish = old || {
                     x: th + (0.08 + 0.84 * rnd()) * Wm,
@@ -2480,11 +2524,16 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                     speed: (0.05 + 0.05 * rnd()) * SIM_S,
                     L,
                     col: FISH_COLS[i % FISH_COLS.length],
-                    yT: th + (1 - yf) * Hm,
                     phase: rnd() * 6.28,
-                    turn: 3 + 6 * rnd(),
                     vx: 0,
                     vy: 0,
+                    ox: (rnd() - 0.5) * 0.3,
+                    oy: (rnd() - 0.5) * 0.13,
+                    kick: 0,
+                    beat: rnd() * 2,
+                    fear: 0,
+                    out: 1,
+                    pitch: 0,
                 }
                 if (!old) f.face = f.dir
                 fish.push(f)
@@ -2598,7 +2647,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
         // Something wide lands on the water: the surface under it is pressed
         // down and the water at its edges is thrown up and out.
         if (splashRef)
-            splashRef.current = (xf, wf) => {
+            splashRef.current = (xf, wf, force = 1) => {
                 if (!tank || reduced) return
                 const cx = tank.h + xf * Wm
                 const half = Math.max(0.05, (wf * Wm) / 2)
@@ -2607,12 +2656,53 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                     if (tank.pos[2 * i + 1] < deep) continue
                     const q = (tank.pos[2 * i] - cx) / half
                     const edge = Math.exp(-((Math.abs(q) - 1) ** 2) / 0.03)
-                    if (Math.abs(q) < 0.9) tank.vel[2 * i + 1] -= 0.7
-                    tank.vel[2 * i + 1] += 1.7 * edge
-                    tank.vel[2 * i] += 0.4 * edge * Math.sign(q)
+                    if (Math.abs(q) < 0.9) tank.vel[2 * i + 1] -= 0.7 * force
+                    tank.vel[2 * i + 1] += 1.7 * edge * force
+                    tank.vel[2 * i] += 0.4 * edge * Math.sign(q) * force
+                }
+                // the fish under it, and just beside it, dart for open water
+                for (const f of fish) {
+                    const q = (f.x - cx) / half
+                    if (force < 0.6 || Math.abs(q) > 1.4) continue
+                    f.fear = 1
+                    f.out = q < 0 ? -1 : 1
                 }
                 disturb()
                 wake()
+            }
+
+        // The surface: in each column of the grid, the highest place with water under it.
+        // Columns under a character are filled in from the ones beside it.
+        if (surfaceRef)
+            surfaceRef.current = (xs) => {
+                if (!tank || !tank.stepped) return xs.map((x) => level() + swellAt(x))
+                const { nx, ny, h, fill, owner } = tank
+                const tops: number[] = []
+                for (let i = 1; i < nx - 1; i++) {
+                    let top = NaN
+                    for (let j = ny - 3; j > 1; j--) {
+                        const c = i * ny + j
+                        if (owner[c] >= 0) break
+                        if (fill[c] < 0.5 || fill[c - 1] < 0.5) continue
+                        const above = Math.min(fill[c + 1], 0.499)
+                        top = (j + 0.5 + (fill[c] - 0.5) / (fill[c] - above)) * h
+                        break
+                    }
+                    tops.push(top)
+                }
+                let left = tops.find((v) => v === v) ?? h + level() * Hm
+                const soft = tops.map((top, i) => {
+                    if (top === top) return (left = top)
+                    const right = tops.slice(i).find((v) => v === v)
+                    return right === undefined ? left : (left + right) / 2
+                })
+                return xs.map((x) => {
+                    const s = clamp((x * Wm) / h - 0.5, 1, soft.length - 3)
+                    const i = Math.floor(s)
+                    const k = s - i
+                    const at = (n: number) => (soft[n - 1] + 2 * soft[n] + soft[n + 1]) / 4
+                    return (at(i) * (1 - k) + at(i + 1) * k + SURFACE_RIM * h - h) / Hm + swellAt(x)
+                })
             }
 
         // ------------------------------------------------------ window motion
@@ -2965,40 +3055,87 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
         const stepLife = (dt: number) => {
             if (!tank) return
             const th = tank.h
-            // fish swim their depth band, turn at the walls, ride the flow,
-            // and look for water if it has left them
-            for (const f of fish) {
+            // each group swims from place to place; a new place lies well to one side
+            for (const sc of schools) {
+                sc.timer -= dt
+                if (sc.timer > 0) continue
+                sc.timer = 7 + 7 * roam()
+                const step = 0.3 + 0.35 * roam()
+                const right = sc.x < 0.35 ? true : sc.x > 0.65 ? false : roam() < 0.5
+                sc.x = clamp(sc.x + (right ? step : -step), 0.12, 0.88)
+                sc.y = 0.73 + 0.14 * roam()
+            }
+            for (let i = 0; i < fish.length; i++) {
+                const f = fish[i]
+                const sc = schools[i % 2]
+                const lone = i % 4 === LONER
+                const gx = th + clamp(lone ? 1 - sc.x : sc.x, 0.1, 0.9) * Wm + f.ox * SIM_S * (lone ? 0.4 : 1)
+                const gy = th + (1 - (lone ? 1.6 - sc.y : sc.y)) * Hm + f.oy * SIM_S
+                const dx = gx - f.x
+                const dy = gy - f.y
+
                 tank.flowAt(f.x, f.y, flowOut)
                 const wet = flowOut[2]
-                f.turn -= dt
-                const margin = 0.06 * SIM_S + f.L
-                if ((f.dir > 0 && f.x > th + Wm - margin) || (f.dir < 0 && f.x < th + margin) || f.turn < 0) {
-                    f.dir = f.x > th + Wm - margin ? -1 : f.x < th + margin ? 1 : -f.dir
-                    f.turn = 4 + 7 * ((f.phase * 7.3) % 1)
-                    f.yT = th + (1 - (0.7 + 0.2 * ((f.phase * 3.7 + f.x) % 1))) * Hm
+                const fx = flowOut[0]
+                const fy = flowOut[1]
+                // rushing water frightens it
+                const rush = Math.hypot(fx, fy) / SIM_S
+                if (rush > 0.35 && f.fear < 0.5) {
+                    f.fear = 1
+                    f.out = fx === 0 ? f.dir : Math.sign(fx)
                 }
-                f.face += (f.dir - f.face) * Math.min(1, dt * 3.2)
-                f.phase += dt * (5 + 3 * Math.abs(f.face))
-                let tvx = f.dir * f.speed * Math.abs(f.face)
-                let tvy = (f.yT - f.y) * 0.5 + Math.sin(f.phase * 0.21) * 0.02 * SIM_S
+                f.fear = Math.max(0, f.fear - dt * 0.75)
+
+                // it turns only for a place clearly behind it, or to get away
+                if (f.fear > 0.35) f.dir = f.out
+                else if (Math.abs(dx) > f.L * 1.2) f.dir = Math.sign(dx)
+                if (f.x > th + Wm - f.L) f.dir = -1
+                if (f.x < th + f.L) f.dir = 1
+                f.face += clamp(f.dir - f.face, -dt * 3.6, dt * 3.6)
+                const turning = 1 - Math.abs(f.face)
+
+                // a few strokes, then a glide; more strokes when it has far to go
+                f.beat -= dt
+                if (f.beat < 0) f.beat = 1.5 + 1.7 * roam()
+                const far = clamp(Math.abs(dx) / (0.3 * SIM_S), 0, 1)
+                const push = Math.max(f.beat < 0.55 + 0.5 * far ? 1 : 0.12, turning, f.fear > 0.05 ? 1 : 0)
+                f.kick += (push - f.kick) * Math.min(1, dt * (push > f.kick ? 7 : 1.8))
+                f.phase += dt * (2.2 + 9 * f.kick + 9 * f.fear)
+
+                const pace = f.speed * (0.35 + 1.25 * f.kick) * (0.45 + 0.55 * far) + f.fear * 0.42 * SIM_S
+                let tvx = f.dir * pace * Math.abs(f.face)
+                let tvy = clamp(dy * 0.55, -0.045 * SIM_S, 0.045 * SIM_S) - f.fear * 0.1 * SIM_S
+                // room for each other
+                for (const o of fish) {
+                    if (o === f) continue
+                    const ax = f.x - o.x
+                    const ay = f.y - o.y
+                    const gap = Math.hypot(ax, ay * 1.6)
+                    const want = (f.L + o.L) * 0.75
+                    if (gap > want || gap === 0) continue
+                    const shove = (1 - gap / want) * 0.09 * SIM_S
+                    tvx += (ax / gap) * shove * 0.4
+                    tvy += (Math.abs(ay) < 0.004 ? (f.oy > o.oy ? 1 : -1) : Math.sign(ay)) * shove
+                }
                 if (wet < 0.45) {
                     // out of the water: swim down and toward its middle
-                    tank.flowAt(f.x, f.y - 0.12 * SIM_S, flowOut)
                     tvy = -0.35 * SIM_S
                     tvx += (th + Wm / 2 - f.x) * 0.2
                 } else {
-                    tank.flowAt(f.x, f.y + 0.05 * SIM_S, flowOut)
-                    if (flowOut[2] < 0.5) tvy = Math.min(tvy, -0.05 * SIM_S)
-                    tank.flowAt(f.x, f.y, flowOut)
-                    tvx += flowOut[0] * 0.85
-                    tvy += flowOut[1] * 0.85
+                    tank.flowAt(f.x, f.y + 0.06 * SIM_S, flowOut)
+                    if (flowOut[2] < 0.5) tvy = Math.min(tvy, -0.06 * SIM_S)
+                    tvx += fx * 0.85
+                    tvy += fy * 0.85
                 }
-                const k = Math.min(1, dt * 2.5)
+                // it answers a kick at once and loses way slowly
+                const k = Math.min(1, dt * (1.4 + 2.4 * f.kick + 4 * f.fear))
                 f.vx += (tvx - f.vx) * k
                 f.vy += (tvy - f.vy) * k
                 f.x = clamp(f.x + f.vx * dt, th + f.L * 0.5, th + Wm - f.L * 0.5)
                 const floor = th + (1 - sandTop((f.x - th) / Wm)) * Hm + f.L * 0.35
                 f.y = clamp(f.y + f.vy * dt, floor, th + Hm - f.L * 0.3)
+                const climb = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 0.05 * SIM_S), -0.45, 0.45)
+                f.pitch += (climb - f.pitch) * Math.min(1, dt * 4)
             }
             for (const cb of crabs) {
                 cb.timer -= dt
@@ -3173,15 +3310,16 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             }
             // fish
             for (const f of fish) {
-                const ang = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 0.05), -0.4, 0.4)
+                // the head swings a little against the tail
+                const ang = f.pitch + 0.045 * f.kick * Math.sin(f.phase)
                 const ca = Math.cos(ang)
                 const sa = Math.sin(ang)
-                const fx = f.face
+                const fx = Math.sin((f.face * Math.PI) / 2)
                 const hl = f.L * 0.5
                 const hh = f.L * 0.31
                 // the x axis points where the nose does; |face| < 1 mid-turn
                 const sx = fx >= 0 ? Math.max(0.15, fx) : Math.min(-0.15, fx)
-                quad(f.x, f.y, ca * hl * sx, sa * hl * Math.abs(sx), -sa * hh * Math.sign(sx), ca * hh, 1, f.col, Math.sin(f.phase))
+                quad(f.x, f.y, ca * hl * sx, sa * hl * Math.abs(sx), -sa * hh * Math.sign(sx), ca * hh, 1, f.col, 8 * Math.round(20 * clamp(0.25 + 0.75 * f.kick, 0, 1)) + 0.5 + (f.phase % (2 * Math.PI)))
             }
         }
 
@@ -3222,7 +3360,10 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
         }
         let waterTop = 1e3
         const swellAt = (xf: number) =>
-            rp.swA * (Math.sin(xf * rp.swK1 - rp.simT * SWELL_W1) + 0.45 * Math.sin(xf * rp.swK2 + rp.simT * SWELL_W2 + 1.3))
+            rp.swA *
+            (Math.sin(xf * rp.swK1 - rp.simT * SWELL_W1) +
+                0.45 * Math.sin(xf * rp.swK2 + rp.simT * SWELL_W2 + 1.3) +
+                SWELL_A3 * Math.sin((xf * rp.swK1 * SWELL_L1) / SWELL_L3 - rp.simT * SWELL_W3 + 0.6))
         const bindDens = (pr: Prog) => {
             const g = gl!
             g.activeTexture(g.TEXTURE0)
@@ -3586,7 +3727,6 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                             for (const f of fish) {
                                 f.x += shift
                                 f.y += shift
-                                f.yT += shift
                             }
                         }
                     }
@@ -3840,7 +3980,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             rp.swK1 = (2 * Math.PI * W) / (SWELL_L1 * S)
             rp.swK2 = (2 * Math.PI * W) / (SWELL_L2 * S)
             // rows (device px from the bottom) the water and its rim can reach
-            rp.scTop = Math.min(ph, Math.ceil(((waterTop - th) * pxPerM + rp.swA * 1.5 * H) * scale) + 4)
+            rp.scTop = Math.min(ph, Math.ceil(((waterTop - th) * pxPerM + rp.swA * (1.5 + SWELL_A3) * H) * scale) + 4)
             rp.rimW = (clamp(num(c.adv.rimWidth, DEFAULT_ADVANCED.rimWidth), 0, 6) * scale) / 2
 
             // ---- 3. onto the canvas. Still water (and the digits on it) is
@@ -3971,6 +4111,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             window.clearInterval(idlePoll)
             wakeRef.current = () => {}
             if (splashRef) splashRef.current = null
+            if (surfaceRef) surfaceRef.current = null
             ro.disconnect()
             io.disconnect()
             mq?.removeEventListener?.("change", onMq)

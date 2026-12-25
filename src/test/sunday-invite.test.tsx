@@ -10,10 +10,11 @@ const open = () => {
 };
 
 describe('Sunday invitation', () => {
-  it('shows one decorative line drawing behind the words', () => {
+  it('shows one photo behind the words', () => {
     const images = [...open().querySelectorAll('img')];
     expect(images).toHaveLength(1);
-    expect(images[0].getAttribute('alt')).toBe('');
+    expect(images[0].getAttribute('alt')).toBeTruthy();
+    expect(images[0].getAttribute('src')).toMatch(/photos\/gallery/);
     expect(existsSync(`public${images[0].getAttribute('src')}`)).toBe(true);
   });
 

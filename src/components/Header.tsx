@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import logo from '@/assets/net_logo.png';
 import { church } from '@/content/church';
-import { darkPill } from '@/lib/pill';
+import { softPill } from '@/lib/pill';
 import { cn } from '@/lib/utils';
 
 const links = [
@@ -40,8 +40,8 @@ const Header = () => {
         className={cn(
           'mx-auto flex h-14 items-center justify-between gap-4 border pr-2 transition-all duration-500',
           scrolled
-            ? 'mt-2.5 max-w-5xl rounded-full border-foreground/[0.07] bg-white/80 pl-4 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.28)] backdrop-blur-xl'
-            : 'mt-1 max-w-7xl rounded-full border-transparent pl-2',
+            ? 'mt-2.5 max-w-6xl rounded-full border-foreground/[0.07] bg-white/90 pl-4 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.28)] backdrop-blur-xl'
+            : 'mt-1 max-w-6xl rounded-full border-transparent pl-3 md:pl-4 xl:px-8',
         )}
       >
         <Link to="/" className="flex items-center gap-2 rounded-full">
@@ -55,12 +55,12 @@ const Header = () => {
             </NavLink>
           ))}
         </nav>
-        <a className={`${darkPill} hidden h-10 px-5 text-sm md:inline-flex`} href={church.facebookUrl} target="_blank" rel="noreferrer">
-          Watch live
+        <a className={`${softPill} hidden h-10 px-5 text-sm md:inline-flex`} href={church.facebookUrl} target="_blank" rel="noreferrer">
+          Watch online
         </a>
         <button
           type="button"
-          className="rounded-full p-2 md:hidden"
+          className="rounded-full p-2.5 md:hidden"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
@@ -69,14 +69,14 @@ const Header = () => {
         </button>
       </div>
       {open && (
-        <nav aria-label="Mobile" className="mt-1 flex flex-col gap-1 rounded-3xl border border-foreground/[0.07] bg-white p-3 shadow-lg md:hidden">
+        <nav aria-label="Mobile" className="mt-1 flex flex-col gap-1 rounded-3xl border border-foreground/[0.07] bg-white p-3 shadow-lg duration-200 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none md:hidden">
           {links.map((link) => (
             <NavLink key={link.to} to={link.to} end className={(s) => cn(linkClass(s), 'py-3')} onClick={() => setOpen(false)}>
               {link.label}
             </NavLink>
           ))}
-          <a className={`${darkPill} mt-1 h-11 text-sm`} href={church.facebookUrl} target="_blank" rel="noreferrer">
-            Watch live
+          <a className={`${softPill} mt-1 h-11 text-sm`} href={church.facebookUrl} target="_blank" rel="noreferrer">
+            Watch online
           </a>
         </nav>
       )}

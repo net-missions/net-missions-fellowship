@@ -1,30 +1,22 @@
-import { ArrowRight } from 'lucide-react';
+import CoverPhoto from '@/components/CoverPhoto';
 import { church } from '@/content/church';
-import { pill } from '@/lib/pill';
+import { sundayInvite } from '@/content/photos';
+import { column, mainPill } from '@/lib/pill';
 
-// The closing invitation on the home page: a red band with one line drawing of the
-// church family behind the words.
+// The closing invitation on the home page: faces from a service, with the words below them.
 const SundayInvite = () => (
-  <section className="bg-hero relative isolate mt-12 flex min-h-[70svh] flex-col justify-center overflow-hidden px-4 py-24 text-white">
-    <img
-      src="/photos/sketch/sunday.webp"
-      alt=""
-      loading="lazy"
-      decoding="async"
-      className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45"
-    />
-    <div className="mx-auto max-w-3xl text-center">
+  <section className="relative isolate flex min-h-[max(38rem,92svh)] flex-col justify-end overflow-hidden bg-deep text-white">
+    <div className="absolute inset-0 -z-10">
+      <CoverPhoto photo={sundayInvite} />
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(18_50_70/0.96),rgb(18_50_70/0.84)_30%,rgb(18_50_70/0)_64%)]" />
+    </div>
+    <div className={`${column} pb-14 md:pb-20`}>
       <h2 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl">See you this Sunday</h2>
-      <p className="mt-5 text-lg text-white/85 sm:text-xl">
+      <p className="mt-4 text-lg sm:text-xl">
         {church.services[0].day} at {church.services[0].time} in Greenvalley, {church.city}.
       </p>
-      <a
-        className={`${pill} mt-8 h-12 bg-white px-7 text-foreground hover:bg-white/90`}
-        href={church.directionsUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Get directions <ArrowRight className="h-4 w-4" />
+      <a className={`${mainPill} mt-7 h-12 px-7`} href={church.directionsUrl} target="_blank" rel="noreferrer">
+        Get directions
       </a>
     </div>
   </section>

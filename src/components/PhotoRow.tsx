@@ -1,28 +1,56 @@
-// A row of the church's photos standing along the foot of the home headline, tallest in the
-// middle. The one under the cursor widens to show more of itself while the others make room.
-// `grow` is each photo's share of the width, `focus` the part to keep when it is cropped.
-// Smaller screens show three photos, and phones two.
-// Photos shown further down the page are left out, so nothing appears twice.
-export const PHOTOS = [
-  { name: 'dancers', grow: 0.8, focus: '50%', size: 'hidden lg:block lg:h-[66%]' },
-  { name: 'fathers', grow: 1.2, focus: '35%', size: 'hidden sm:block sm:h-[82%] lg:h-[83%]' },
-  { name: 'thanksgiving-2025', grow: 1.75, focus: '50%', size: 'h-full' },
-  { name: 'youth', grow: 0.95, focus: '60%', size: 'h-[82%] lg:h-[83%]' },
-  { name: 'worship', grow: 1, focus: '30%', size: 'hidden lg:block lg:h-[66%]' },
-].map((photo) => ({ ...photo, src: `/photos/hero/${photo.name}.jpg` }));
+type RowPhoto = { name: string; width: number; height: number; alt: string };
+
+// Photos of the church family, in two rows that run off the side of the screen. LifeTogether slides them as the page
+// scrolls, and visitors can also swipe a row themselves.
+// Photos shown elsewhere on the home page are left out, so nothing appears twice.
+const ROWS: RowPhoto[][] = [
+  [
+    { name: 'playful-poses', width: 800, height: 600, alt: 'Friends striking playful poses on the beach at a family day' },
+    { name: 'dancers', width: 576, height: 720, alt: 'Dancers in red skirts leading worship' },
+    { name: 'shared-meal', width: 900, height: 600, alt: 'Smiling members gathered behind a roast pig' },
+    { name: 'singing-together', width: 800, height: 600, alt: 'Church members singing with the band, hands raised' },
+    { name: 'thanksgiving-2025', width: 1080, height: 720, alt: 'The whole church posing together at a thanksgiving service' },
+    { name: 'family-day-prizes', width: 800, height: 600, alt: 'Two couples holding their prizes at a family day' },
+    { name: 'youth', width: 576, height: 720, alt: 'Young people singing and clapping' },
+  ],
+  [
+    { name: 'fish-port', width: 800, height: 600, alt: 'Church members smiling at the fish port in General Santos' },
+    { name: 'embrace', width: 800, height: 600, alt: 'Two men embracing while others worship' },
+    { name: 'guitar-outdoors', width: 800, height: 600, alt: 'A small group singing with a guitar on the church lot' },
+    { name: 'mothers-day', width: 800, height: 600, alt: 'Mothers of the church with their gifts at a family day' },
+    { name: 'worship', width: 960, height: 720, alt: 'Church members worshipping with raised hands' },
+    { name: 'gensan-church', width: 800, height: 600, alt: 'The congregation of the church in General Santos' },
+    { name: 'women-prizes', width: 800, height: 600, alt: 'Women of the church standing together in front of the cross' },
+  ],
+];
+const srcOf = (name: string) => `/photos/hero/${name}.jpg`;
+export const PHOTOS = ROWS.flat().map((photo) => ({ ...photo, src: srcOf(photo.name) }));
 
 const PhotoRow = () => (
-  <div
-    aria-hidden
-    className="mx-auto mt-10 flex w-full max-w-[96rem] h-[min(64vw,24rem)] items-end gap-2.5 px-5 pb-5 md:gap-4 md:px-[4vw] lg:mt-auto lg:h-[clamp(20rem,100svh-22.5rem,42vw)]"
-  >
-    {PHOTOS.map(({ src, grow, focus, size }) => (
+  <div className="grid gap-3 pt-3 md:gap-4 md:pt-4">
+    {ROWS.map((row, i) => (
       <div
-        key={src}
-        className={`min-w-0 basis-0 overflow-hidden rounded-2xl transition-[flex-grow] duration-700 ease-out hover:!grow-[2.4] motion-reduce:transition-none md:rounded-3xl ${size}`}
-        style={{ flexGrow: grow }}
+        key={row[0].name}
+        role="group"
+        aria-label={`Photos of church life, row ${i + 1} of ${ROWS.length}`}
+        tabIndex={0}
+        className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground [&::-webkit-scrollbar]:hidden"
       >
-        <img src={src} alt="" decoding="async" className="h-full w-full object-cover" style={{ objectPosition: focus }} />
+        <div className="flex w-max gap-3 px-3 md:gap-4 md:px-4">
+          {row.map(({ name, alt, width, height }) => (
+            <img
+              key={name}
+              src={srcOf(name)}
+              alt={alt}
+              width={width}
+              height={height}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="h-[max(clamp(8rem,21svh,13.5rem),11.5vw)] w-auto max-w-none rounded-2xl bg-secondary"
+            />
+          ))}
+        </div>
       </div>
     ))}
   </div>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import logo from '@/assets/net_logo.png';
 import { church } from '@/content/church';
-import { darkPill } from '@/lib/pill';
+import { mainPill } from '@/lib/pill';
 
 const WEBSITE = 'https://netmissionsfellowship.com';
 
@@ -24,7 +24,7 @@ const Placeholder = ({ name, about }: { name: string; about: string }) => {
       <p className="mt-5 max-w-md text-lg text-foreground/75 [text-wrap:balance]">
         This page is being built. {about}
       </p>
-      <a className={`${darkPill} mt-8 h-12 px-7`} href={WEBSITE}>
+      <a className={`${mainPill} mt-8 h-12 px-7`} href={WEBSITE}>
         Go to the church website
       </a>
     </main>

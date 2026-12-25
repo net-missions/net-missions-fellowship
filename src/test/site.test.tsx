@@ -37,10 +37,16 @@ describe('site', () => {
 
   it('/about shows the vision, every mission point and every core value', () => {
     const { container } = open('/about');
-    for (const text of [church.vision, ...church.mission, ...church.coreValues]) {
+    for (const text of [church.vision, ...church.mission.map((m) => m.text), ...church.coreValues]) {
       expect(container.textContent).toContain(text);
     }
     expect(church.coreValues).toHaveLength(8);
+  });
+
+  it.each(['/about', '/youth', '/contact', '/nope'])('%s opens with its name over a photo', (path) => {
+    open(path);
+    const opening = screen.getByRole('heading', { level: 1 }).parentElement!;
+    expect(opening.querySelector('img')?.getAttribute('alt')).toBeTruthy();
   });
 
   it('shows a not found page for unknown addresses', () => {
@@ -65,12 +71,36 @@ describe('site', () => {
     const { container } = open(path);
     for (const text of [
       /Worship service.*Sundays.*9:00 AM/,
-      /Prayer meeting.*Tuesday to Thursday.*5:30 PM/,
+      /Midweek service.*Wednesdays.*5:30 PM.*until 6:30 PM/,
+      /Prayer meeting.*Tuesdays and Thursdays.*5:30 PM.*until 6:30 PM/,
+      /Youth fellowship.*Saturdays.*2:30 PM/,
+      /Men’s discipleship.*Tuesdays.*5:00 AM.*until 6:00 AM/,
+      /Women’s intercession.*Saturdays.*1:00 PM.*until 2:00 PM/,
       /Worship night.*First Sunday of the month.*5:30 PM/,
       /Prayer and fasting.*Second Saturday of the month.*10:00 AM/,
     ]) {
       expect(container.textContent).toMatch(text);
     }
+  });
+
+  it.each(['/', '/contact'])('%s points out one coming gathering', (path) => {
+    expect(open(path).container.textContent?.match(/Next one is/g)).toHaveLength(1);
+  });
+
+  it.each(['/', '/contact'])('%s marks the time of the coming gathering only, and shows each beside a photo', (path) => {
+    const { container } = open(path);
+    const times = container.querySelector('dl')!;
+    expect(times.querySelectorAll('img')).toHaveLength(church.services.length);
+    const marked = [...times.querySelectorAll('dd')].filter((dd) => dd.querySelector('svg'));
+    expect(marked).toHaveLength(1);
+    expect(marked[0].textContent).toMatch(/Next one is/);
+  });
+
+  it('gives the Sunday invitation and directions in the opening of the home page', () => {
+    open('/');
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
+    expect(hero.textContent).toMatch(/Sundays at 9:00 AM/);
+    expect(within(hero).getByRole('link', { name: 'Get directions' }).getAttribute('href')).toBe(church.directionsUrl);
   });
 
   it.each(['/', '/youth'])('%s has no youth camp notice', (path) => {

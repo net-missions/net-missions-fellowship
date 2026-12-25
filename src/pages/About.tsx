@@ -1,41 +1,38 @@
+import CoreValues from '@/components/CoreValues';
+import Marked from '@/components/Marked';
+import Mission from '@/components/Mission';
 import PageIntro from '@/components/PageIntro';
-import SketchGallery from '@/components/SketchGallery';
-import { journey } from '@/content/photos';
+import PhotoGallery from '@/components/PhotoGallery';
 import { church } from '@/content/church';
-import { column, rule } from '@/lib/pill';
+import { aboutOpening, journey } from '@/content/photos';
+import { column } from '@/lib/pill';
 
-const heading = 'text-3xl font-semibold tracking-[-0.025em]';
+// The heart of the vision, marked with the brush.
+const HEART = 'Transforming Communities';
+const [before, after] = church.vision.split(HEART);
 
 const About = () => (
   <>
-    <PageIntro title="About us">Our vision, mission and core values.</PageIntro>
-    <div className={`${column} pt-10`}>
-      <section className={rule}>
-        <h2 className={heading}>Vision</h2>
-        <p className="mt-4 text-3xl font-medium leading-snug tracking-[-0.02em] text-primary [text-wrap:balance] sm:text-4xl">
-          {church.vision}
-        </p>
-      </section>
-      <section className={rule}>
-        <h2 className={heading}>Mission</h2>
-        <ul className="mt-2 divide-y divide-border">
-          {church.mission.map((item) => (
-            <li key={item} className="py-4 text-lg leading-relaxed text-foreground/80">
-              {item}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className={rule}>
-        <h2 className={heading}>Core values</h2>
-        <ul className="mt-6 grid grid-flow-col grid-rows-4 gap-x-6 gap-y-4 text-lg font-medium sm:grid-rows-3">
-          {church.coreValues.map((value) => (
-            <li key={value}>{value}</li>
-          ))}
-        </ul>
-      </section>
-    </div>
-    <SketchGallery title="Our journey" gallery={journey} />
+    <PageIntro title="About us" photo={aboutOpening}>Our vision, mission and core values.</PageIntro>
+    <section className={`${column} pt-20 md:pt-28`}>
+      <h2 className="text-xl text-muted-foreground md:text-2xl">Our vision</h2>
+      <p className="mt-4 max-w-4xl text-[clamp(1.4rem,7.2vw,4rem)] font-semibold leading-[1.2] tracking-[-0.03em]">
+        {after === undefined ? (
+          church.vision
+        ) : (
+          <>
+            {before}
+            <span className="whitespace-nowrap">
+              <Marked>{HEART}</Marked>
+            </span>
+            {after}
+          </>
+        )}
+      </p>
+    </section>
+    <Mission />
+    <CoreValues />
+    <PhotoGallery title="Our journey" gallery={journey} />
   </>
 );
 
