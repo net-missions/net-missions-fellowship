@@ -18,13 +18,13 @@ const JoinUs = () => (
       </div>
       <RouteMap className="h-[min(72svh,30rem)] min-h-[22rem] md:h-[min(80svh,46rem)]" />
     </section>
-    <section className={`${column} grid items-center gap-8 pb-20 md:grid-cols-12 md:gap-12 md:pb-28`}>
+    <section className={`${column} grid items-center gap-8 pb-4 md:grid-cols-12 md:gap-12 md:pb-10`}>
       <img
         src={worshipTeam.src}
         alt={worshipTeam.alt}
         loading="lazy"
         decoding="async"
-        className="aspect-[3/2] w-full rounded-2xl object-cover md:col-span-7"
+        className="aspect-[3/2] w-full rounded-2xl object-cover max-md:order-last md:col-span-7"
       />
       <div className="md:col-span-5">
         <h2 className={title}>Watch online</h2>

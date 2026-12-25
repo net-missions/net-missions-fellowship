@@ -15,7 +15,7 @@ export type Place = { name: string; lat: number; lon: number; label: 'right' | '
 
 const services: Service[] = [
   // Weekly times are from the banner on the church, the monthly ones from the cover photo of its Facebook page.
-  // The first entry is featured. Each has a photo in photos.ts, in the same order.
+  // The first entry is the one in the Sunday invitations. Each has a photo in photos.ts, in the same order.
   { name: 'Worship service', day: 'Sundays', time: '9:00 AM', on: { weekdays: [0] } },
   { name: 'Midweek service', day: 'Wednesdays', time: '5:30 PM', ends: '6:30 PM', on: { weekdays: [3] } },
   { name: 'Prayer meeting', day: 'Tuesdays and Thursdays', time: '5:30 PM', ends: '6:30 PM', on: { weekdays: [2, 4] } },

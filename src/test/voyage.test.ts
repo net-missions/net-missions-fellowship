@@ -32,6 +32,16 @@ describe('the climb from the boat to the Earth', () => {
     }
   });
 
+  it('ends with the Earth in the middle, below the closing words', () => {
+    for (const [view, words] of [[desk, 260], [phone, 390], [{ ...desk, height: 620 }, 230]] as const) {
+      const end = cameraAt(1, { ...view, words });
+      const radius = end.focal * Math.tan(Math.asin(EARTH / (EARTH + end.distance)));
+      expect(end.x).toBeCloseTo(view.width / 2);
+      expect(end.y - radius).toBeGreaterThan(words);
+      expect(end.y + radius).toBeLessThan(view.height);
+    }
+  });
+
   it('puts each place on the right side of the bay', () => {
     const camera = cameraAt(0.7, desk);
     const [iligan, dipolog, gensan] = church.places.map((place) => placeOn(camera, place));

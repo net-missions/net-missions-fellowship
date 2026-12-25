@@ -136,15 +136,15 @@ const paint = (fill: Pen['fill'], outline: Pen['outline'], edge: Point[], color:
   outline(edge, false, width);
 };
 
-// `grip` is 0 for an open hand and 1 for a closed one.
-export const drawHand = (pen: Pen, elbow: Point, wrist: Point, grip: number, side: 'near' | 'far', color: string) => {
+// `grip` is 0 for an open hand and 1 for a closed one. `flex` bends it at the wrist.
+export const drawHand = (pen: Pen, elbow: Point, wrist: Point, grip: number, side: 'near' | 'far', color: string, flex = 0) => {
   const { ctx } = pen;
   ctx.save();
   ctx.translate(wrist.x, wrist.y);
   ctx.rotate(Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x));
   // What he grips hangs straight down, so the closed hand turns a little toward level.
   const slope = Math.atan2(elbow.y - wrist.y, elbow.x - wrist.x);
-  const place = bentBy(-Math.min(MOST_TILT, Math.max(-MOST_TILT, slope * 0.35)) * grip);
+  const place = bentBy(-Math.min(MOST_TILT, Math.max(-MOST_TILT, slope * 0.35)) * grip + flex);
   if (grip > CLOSED) drawFist(pen, place, side, color);
   else drawOpen(pen, place, OPEN[side], smooth(clamp(grip / CLOSED)), color);
   ctx.restore();

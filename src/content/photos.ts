@@ -21,7 +21,7 @@ export const missionPhotos: Photo[] = [
 export const lifeTogether: Photo = photo('family-day-beach', 'The church family gathered on the beach under a large tree', '50% 57%');
 export const worshipTeam: Photo = photo('worship-team', 'The worship leader and band in front of the lit cross');
 
-// Service times, one for each gathering in church.ts, in the same order.
+// Service times show the photo of whichever gathering is next. One for each in church.ts, in the same order.
 export const gatheringPhotos: Photo[] = [
   photo('sunday-worship', 'The congregation standing in worship before the band and the lit cross', '46% 62%'),
   photo('midweek-singing', 'Church members singing and clapping during a service', '50% 80%'),

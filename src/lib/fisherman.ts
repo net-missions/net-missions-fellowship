@@ -4,6 +4,7 @@
 // The pose follows the same clock as the net: see `t` in cast-net.ts.
 import { LAND, RELEASE, START } from '@/lib/cast-net';
 import { CLOSED, drawHand, PALM } from '@/lib/fisherman-hands';
+import { drawFacingBack, drawFacingHead } from '@/lib/facing-head';
 import { drawHatBack, drawHead } from '@/lib/fisherman-head';
 import { clamp, createPen, mix, points, SKIN, SKIN_SHADE, smooth, type Pair, type Point } from '@/lib/ink';
 import { FISHERMAN, type Look } from '@/lib/people';
@@ -24,8 +25,10 @@ export type Pose = {
   grip: number;
   // The same for each hand, when they differ.
   grips?: { near: number; far: number };
+  // How far the head has turned from the water (0) to the visitor (1).
+  face?: number;
   // How the legs are, when not braced against a pull.
-  stance?: 'standing' | 'sitting';
+  stance?: 'sitting';
 };
 
 type Key = { at: number; hip: Pair; lean: number; head: number; near: Pair; far: Pair; grip: number };
@@ -226,26 +229,6 @@ export const haulAt = (round: number, from: Point): Haul => {
 
 // ---- Between hauls
 
-// Standing upright, with an arm that goes up to wave every few seconds.
-export const waveAt = (time: number): Pose => {
-  const at = ((time % 8) + 8) % 8;
-  const up = smooth(clamp(at / 0.7)) * (1 - smooth(clamp((at - 4.2) / 0.8)));
-  const side = Math.sin(at * Math.PI * 2.1) * up;
-  const breath = Math.sin(time * 1.5);
-  const sway = 3 * Math.sin(time * 0.7);
-  return {
-    stance: 'standing',
-    hipX: sway,
-    hipY: 0,
-    lean: 17 + 0.7 * breath,
-    head: -16 + 1.5 * Math.sin(time * 0.6),
-    near: { x: mix(616, 506, up) + side * 22 + sway, y: mix(388, 28, up) + Math.abs(side) * 6 - 20 * Math.sin(Math.PI * up) + breath },
-    far: { x: 552 + sway, y: 366 + breath },
-    grip: 0.4,
-    grips: { near: 0.4 * (1 - up), far: 0.4 },
-  };
-};
-
 // Sitting in the boat. Hips, back and head are the same whatever the hands do.
 const seated = (time: number, look: number) => ({
   stance: 'sitting' as const,
@@ -267,17 +250,6 @@ export const mendAt = (time: number): Pose => {
   };
 };
 
-// Holding a child on her lap.
-export const holdAt = (time: number): Pose => {
-  const breath = Math.sin(time * 1.4);
-  return {
-    ...seated(time, -22),
-    near: { x: 634, y: 494 + breath },
-    far: { x: 604, y: 486 + breath },
-    grip: 0.45,
-  };
-};
-
 // From one pose to another.
 export const mixPose = (a: Pose, b: Pose, k: number): Pose => {
   const point = (p: Point, q: Point) => ({ x: mix(p.x, q.x, k), y: mix(p.y, q.y, k) });
@@ -290,6 +262,7 @@ export const mixPose = (a: Pose, b: Pose, k: number): Pose => {
     near: point(a.near, b.near),
     far: point(a.far, b.far),
     grip: mix(a.grip, b.grip, k),
+    face: mix(a.face ?? 0, b.face ?? 0, k),
     stance: k < 0.5 ? a.stance : b.stance,
     grips: { near: mix(grips(a).near, grips(b).near, k), far: mix(grips(a).far, grips(b).far, k) },
   };
@@ -343,29 +316,9 @@ const SHINS: [Point[], Point[]][] = [
   [points([768, 556], [796, 586], [812, 606], [817, 628]), points([804, 536], [822, 572], [834, 594], [850, 617])],
 ];
 
-// The same clothes on someone standing upright or sitting. The braced legs end where the boat
+// The same clothes on someone sitting. The braced legs end where the boat
 // picture has feet; these bring their own, for the boat without any.
 const FOOT = points([574, 618], [568, 636], [544, 645], [522, 653], [526, 662], [570, 664], [608, 662], [616, 648], [611, 618]);
-const STANDING = {
-  trousers: points(
-    [560, 336], [556, 400], [560, 480], [560, 556], [560, 556], [628, 558], [628, 558], [634, 490], [642, 430],
-    [642, 430], [652, 490], [664, 554], [664, 554], [730, 548], [730, 548], [732, 470], [728, 400], [720, 340], [690, 326],
-  ),
-  skirt: points(
-    [560, 336], [546, 410], [530, 490], [520, 556], [520, 556], [590, 574], [670, 574], [754, 556], [754, 556], [742, 470], [730, 390], [718, 340], [690, 326],
-  ),
-  trousersShade: points([642, 420], [652, 490], [660, 580], [740, 570], [740, 460], [700, 420]),
-  skirtShade: points([652, 350], [672, 440], [684, 590], [780, 570], [760, 440], [720, 330]),
-  trousersFolds: [points([600, 376], [622, 396], [642, 430]), points([572, 470], [592, 480], [612, 478]), points([676, 468], [696, 478], [718, 474])],
-  skirtFolds: [points([590, 384], [576, 460], [568, 548]), points([640, 390], [640, 470], [642, 556]), points([684, 384], [700, 460], [712, 548])],
-  cuffs: [
-    points([556, 548], [594, 552], [632, 550], [632, 550], [630, 576], [594, 580], [558, 574], [558, 574]),
-    points([660, 546], [698, 548], [734, 540], [734, 540], [734, 566], [700, 574], [662, 572], [662, 572]),
-  ],
-  // The far foot first, from the ankle in FOOT.
-  feet: [{ x: 104, y: -8 }, { x: 0, y: 0 }],
-  shin: 540,
-};
 const SITTING = {
   trousers: points(
     [805, 560], [810, 600], [786, 628], [730, 632], [670, 612], [634, 590], [634, 590], [626, 612], [626, 612], [552, 604], [552, 604],
@@ -412,8 +365,6 @@ export const drawFisherman = (
   pose: Pose,
   scale = 1,
   look: Look = FISHERMAN,
-  // Someone on their lap, drawn under the near arm.
-  onLap?: () => void,
 ) => {
   const { shirt, shirtShade } = look;
   const line = lineFor(scale);
@@ -473,9 +424,8 @@ export const drawFisherman = (
   drawArm(body(FAR_SHOULDER), pose.far, false);
 
   if (pose.stance) {
-    const set = pose.stance === 'standing' ? STANDING : SITTING;
-    // Sitting, the legs stay put and only the back moves.
-    const settle = (shape: Point[]) => (pose.stance === 'standing' ? legs(shape) : shape);
+    // The legs stay put and only the back moves.
+    const set = SITTING;
     const [wide, shade, folds] = look.wears === 'skirt'
       ? [set.skirt, set.skirtShade, set.skirtFolds]
       : [set.trousers, set.trousersShade, set.trousersFolds];
@@ -484,7 +434,7 @@ export const drawFisherman = (
       const at = (px: number, py: number) => ({ x: px + x, y: py + y });
       const foot = [at(574, set.shin), ...FOOT.map((p) => at(p.x, p.y)), at(611, set.shin)];
       // The far knee shows past the near one.
-      if (!i && pose.stance === 'sitting') {
+      if (!i) {
         const far = set.trousers.map((p) => ({ x: p.x - 34, y: p.y - 4 }));
         fill(far, look.legsShade);
         outline(far);
@@ -492,10 +442,10 @@ export const drawFisherman = (
       fill(foot, color);
       outline(foot, false);
     });
-    fill(settle(wide), look.legs);
-    shaded(settle(wide), settle(shade), look.legsShade);
-    outline(settle(wide));
-    for (const fold of folds) outline(settle(fold), false, thin);
+    fill(wide, look.legs);
+    shaded(wide, shade, look.legsShade);
+    outline(wide);
+    for (const fold of folds) outline(fold, false, thin);
     if (look.wears !== 'skirt') {
       for (const cuff of set.cuffs) {
         fill(cuff, look.legs);
@@ -524,8 +474,20 @@ export const drawFisherman = (
   }
 
   const neck = body(NECK);
-  const onHead = (p: Point) => turned(body(p), neck, pose.head);
-  if (look.hat === 'salakot') drawHatBack(pen, onHead);
+  // Turning, the head narrows from one side and widens again from the other.
+  const face = pose.face ?? 0;
+  const toUs = face > 0.5;
+  const narrow = mix(0.6, 1, Math.abs(face * 2 - 1));
+  const onHead = (p: Point) => {
+    if (toUs) {
+      const q = turned({ x: p.x * narrow, y: p.y - 128 }, { x: 0, y: 0 }, (pose.lean + pose.head) * 0.25);
+      return { x: q.x + neck.x - 4, y: q.y + neck.y };
+    }
+    const q = turned(body(p), neck, pose.head);
+    return { x: neck.x + (q.x - neck.x) * narrow, y: q.y };
+  };
+  if (toUs) drawFacingBack(pen, onHead, look);
+  else if (look.hat === 'salakot') drawHatBack(pen, onHead);
 
   const torso = all(TORSO);
   fill(torso, shirt);
@@ -536,8 +498,8 @@ export const drawFisherman = (
   fill(all(NECK_SHAPE), SKIN_SHADE);
   outline(all(points([512, 128], [518, 146], [522, 158], [536, 161], [553, 150], [569, 117], [571, 104], [566, 92])), false);
 
-  drawHead(pen, onHead, look);
-  onLap?.();
+  if (toUs) drawFacingHead(pen, onHead, look);
+  else drawHead(pen, onHead, look);
 
   drawArm(body(NEAR_SHOULDER), pose.near, true);
   ctx.restore();

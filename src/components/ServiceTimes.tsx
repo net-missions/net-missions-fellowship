@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Marked from '@/components/Marked';
 import { church } from '@/content/church';
 import { gatheringPhotos } from '@/content/photos';
-import { nextGathering } from '@/lib/schedule';
+import { hoursOf, nextGathering, weekOf } from '@/lib/schedule';
 
 const useNext = () => {
   const [next, setNext] = useState(() => nextGathering(church.services));
@@ -13,71 +13,66 @@ const useNext = () => {
   return next;
 };
 
-// Every regular gathering beside a photo of the church at one, with the coming one marked. The first is set large,
-// in white over the deep blue of the opening scene; then come three in a row, and four smaller ones.
+const week = weekOf(church.services);
+
+// Answers two questions on one screen: when the next gathering is, beside a photo of it, and what
+// is on each day of the week. Only the next one's time gets the straw brush, so the list stays calm.
 const ServiceTimes = () => {
-  const [main, ...others] = church.services;
-  const [mainPhoto, ...photos] = gatheringPhotos;
   const next = useNext();
-  const isNext = (name: string) => next?.service.name === name;
-  const upcoming = (name: string) => isNext(name) && <span className="mt-4 block font-medium">Next one is {next?.day}</span>;
+  const photo = next && gatheringPhotos[church.services.indexOf(next.service)];
 
   return (
-    <dl className="grid gap-x-6 gap-y-6 md:grid-cols-12 md:gap-y-10">
-      <div className="relative isolate h-[32rem] overflow-hidden rounded-2xl bg-deep p-6 text-white sm:p-8 md:col-span-12 md:h-[31rem] md:p-10">
-        <dt className="text-xl md:text-2xl">
+    <div className="grid gap-5 md:grid-cols-12 md:gap-10 lg:gap-12">
+      {next && photo && (
+        <div data-next className="relative isolate min-h-[12.5rem] overflow-hidden rounded-2xl bg-deep p-5 text-white md:col-span-5 md:flex md:flex-col md:justify-end md:p-8">
           <img
-            src={mainPhoto.src}
-            alt={mainPhoto.alt}
+            key={photo.src}
+            src={photo.src}
+            alt={photo.alt}
             loading="lazy"
             decoding="async"
-            style={{ objectPosition: mainPhoto.position }}
+            style={{ objectPosition: photo.position }}
             className="absolute inset-0 -z-20 h-full w-full object-cover"
           />
           <span
             aria-hidden
-            className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(18_50_70/0.94),rgb(18_50_70/0.8)_38%,rgb(18_50_70/0.1)_66%)] md:bg-[linear-gradient(to_right,rgb(18_50_70/0.94),rgb(18_50_70/0.78)_36%,rgb(18_50_70/0.05)_68%)]"
+            className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(18_50_70/0.94),rgb(18_50_70/0.78)_50%,rgb(18_50_70/0.2))] md:bg-[linear-gradient(to_top,rgb(18_50_70/0.96),rgb(18_50_70/0.84)_40%,rgb(18_50_70/0.05)_74%)]"
           />
-          {main.name}
-        </dt>
-        <dd className="mt-1">
-          <span className="block text-2xl font-medium md:text-3xl">{main.day}</span>{' '}
-          <span className="mt-3 block text-[clamp(3.75rem,8.6vw,6.5rem)] font-semibold leading-none tracking-[-0.04em]">
-            {isNext(main.name) ? (
-              <Marked>
-                <span className="text-foreground">{main.time}</span>
-              </Marked>
-            ) : (
-              main.time
-            )}
-          </span>
-          {upcoming(main.name)}
-        </dd>
-      </div>
-      {others.map((service, i) => (
-        <div key={service.name} className={`relative flex min-h-32 flex-col justify-center pl-[9.25rem] md:block md:pl-0 ${i < 3 ? 'md:col-span-4' : 'md:col-span-3'}`}>
-          <dt>
-            <img
-              src={photos[i].src}
-              alt={photos[i].alt}
-              loading="lazy"
-              decoding="async"
-              style={{ objectPosition: photos[i].position }}
-              className="absolute inset-y-0 left-0 h-full w-32 rounded-2xl object-cover md:static md:mb-5 md:aspect-[3/2] md:h-auto md:w-full"
-            />
-            <span className="block text-xl font-medium">{service.name}</span>{' '}
-            <span className="block text-muted-foreground">{service.day}</span>
-          </dt>
-          <dd>
-            <span className="mt-2 block text-3xl font-semibold leading-none tracking-[-0.03em] md:mt-3 md:text-3xl lg:text-4xl">
-              {isNext(service.name) ? <Marked>{service.time}</Marked> : service.time}
-            </span>
-            {service.ends && <span className="mt-1.5 block text-muted-foreground">until {service.ends}</span>}
-            {upcoming(service.name)}
-          </dd>
+          <h3 className="text-base md:text-lg">Next gathering</h3>
+          <p className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-3xl">{next.service.name}</p>
+          <p className="mt-1 text-lg first-letter:uppercase md:text-xl">{next.day}</p>
+          <p className="mt-4 text-5xl font-semibold leading-none tracking-[-0.04em] text-foreground lg:text-6xl">
+            <Marked key={next.service.name}>{next.service.time}</Marked>
+          </p>
         </div>
-      ))}
-    </dl>
+      )}
+      <ul className="divide-y divide-foreground/10 md:col-span-7">
+        {week.map(({ day, weekday, services }) => (
+          <li key={day} className="grid grid-cols-[3rem_1fr] py-3 first:pt-0 last:pb-0 md:grid-cols-[7rem_1fr] md:text-lg">
+            <h3 className="font-semibold">
+              <span aria-hidden className="md:hidden">
+                {day.slice(0, 3)}
+              </span>
+              <span className="sr-only md:not-sr-only">{day}</span>
+            </h3>
+            <ul className="space-y-2">
+              {services.map((service) => {
+                const isNext = next?.service === service && next.weekday === weekday;
+                return (
+                  <li key={service.name} aria-current={isNext || undefined} className="grid grid-cols-[7rem_1fr] md:grid-cols-[8.5rem_1fr]">
+                    <span className="font-semibold tabular-nums tracking-[-0.01em]">{hoursOf(service)}</span>{' '}
+                    <span>
+                      {service.name}
+                      {service.on.nth && <span className="block text-sm text-muted-foreground lg:ml-1.5 lg:inline lg:whitespace-nowrap"> {service.day}</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };
 

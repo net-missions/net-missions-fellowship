@@ -5,11 +5,12 @@ import { atRest, ride, underHull, type Surface } from '@/lib/afloat';
 import { drawCatch, drawNet, drawSpray, LAND, netAt, RELEASE, START } from '@/lib/cast-net';
 import type { Earth } from '@/lib/earth';
 import { drawFisherman, drawGrip, haulAt, mixPose, palmsAt, poseAt } from '@/lib/fisherman';
+import { glance } from '@/lib/glance';
 import { drawFleet } from '@/lib/fleet';
 import { drawFromAbove } from '@/lib/from-above';
 import { asOne } from '@/lib/ink';
 import { column, mainPill, pill, softPill } from '@/lib/pill';
-import { between, cameraAt, paced } from '@/lib/voyage';
+import { between, cameraAt, paced, EARTH } from '@/lib/voyage';
 
 // The water is heavy, so its code only loads when the scene is near the screen.
 const WaterTank = lazy(() => import('@/components/WaterTank'));
@@ -79,7 +80,7 @@ const prefersStill = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 // With the fish caught, the view pulls back over the open sea, climbs to a bird's-eye view, and
 // goes on until the whole Earth is in sight with the net cast over it. Other people, young
 // and old, fish around him, and a verse and the church's mission come up over the sea on the way.
-// The church's tagline waits beside the Earth.
+// The church's tagline and the last verse wait above the Earth.
 // Visitors who ask for less motion get one still screen with the net open on the water, and
 // the tagline below it.
 const NetScene = () => {
@@ -142,6 +143,8 @@ const NetScene = () => {
       const width = stage.clientWidth;
       const height = stage.clientHeight;
       const box = section.getBoundingClientRect();
+      const seen = Math.min(height, document.documentElement.clientHeight);
+      const wordsEnd = endRef.current ? endRef.current.getBoundingClientRect().bottom - stage.getBoundingClientRect().top : undefined;
       const room = box.height - height;
       // 0 when the scene locks to the screen, 1 when it lets go; a little below 0 on the way in.
       const passed = room > 1 ? -box.top / room : 0;
@@ -198,7 +201,6 @@ const NetScene = () => {
         const swept = between(way, MISSION_STEPS[i] + 0.01, MISSION_STEPS[i] + 0.04);
         if (swipe) swipe.style.clipPath = `inset(0 ${((1 - swept) * 100).toFixed(1)}% 0 0)`;
       });
-      if (endRef.current) endRef.current.style.opacity = between(way, 0.975, 0.998).toFixed(3);
       if (skipRef.current) {
         const amount = between(way, 0.01, 0.04) * (1 - between(way, 0.92, 0.95));
         skipRef.current.style.opacity = amount.toFixed(3);
@@ -239,8 +241,13 @@ const NetScene = () => {
 
       // The camera leaves the boat. The tank sinks out of the picture and the open sea shows behind it.
       const rest = { x: boat.offsetLeft + boatWidth / 2, y: waterY };
-      const camera = cameraAt(climbed, { width, height, seen: Math.min(height, document.documentElement.clientHeight), boat: { ...rest, length: boatWidth } });
+      const camera = cameraAt(climbed, { width, height, seen, words: wordsEnd, boat: { ...rest, length: boatWidth } });
       const away = climbed > 0;
+      if (endRef.current && wordsEnd) {
+        // The closing words come up as the top of the shrinking globe clears them.
+        const globeTop = camera.y - camera.focal * Math.tan(Math.asin(EARTH / (EARTH + camera.distance)));
+        endRef.current.style.opacity = (away ? between(globeTop, wordsEnd - seen * 0.03, wordsEnd + seen * 0.024) : 0).toFixed(3);
+      }
       const beside = 1 - between(climbed, 0.145, 0.195);
       const size = scale * camera.scale;
       const sunk = height * 1.1 * WATER * between(climbed, 0, 0.12);
@@ -414,7 +421,8 @@ const NetScene = () => {
         const haul = haulAt(rounds, from);
         const k = hauling * hauling * (3 - 2 * hauling);
         const mixed = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-        figure = mixPose(pose, haul.pose, k);
+        // He looks up at the visitor now and then as he works.
+        figure = mixPose(pose, { ...haul.pose, face: still ? 0 : glance(time, 0.37) }, k);
         const front = mixed(palms.far, haul.rope[0]);
         // As far as the water, where the net hangs from it.
         const dip = (BOAT.height * WATERLINE - front.y) / (from.y - front.y);
@@ -539,6 +547,7 @@ const NetScene = () => {
           <div
             aria-hidden
             className={`absolute inset-x-0 bottom-0 bg-gradient-to-b from-[#4b7f9e] to-[#1e333f] transition-opacity duration-700 ${filled ? 'opacity-0' : ''}`}
+            data-water
             style={{ height: `${WATER * 100}%` }}
           />
 
@@ -676,10 +685,12 @@ const NetScene = () => {
             )}
             {flies && (
               <div className="absolute inset-x-0 top-0">
-                {/* Padding, so the verse below the globe on phones stays put. */}
-                <div ref={endRef} className={`${column} relative pt-[clamp(0px,20svh-7.4rem,5.5svh)] md:pt-[3.4svh]`} style={{ opacity: 0 }}>
-                  <h2 className={taglineClass}>{church.tagline}</h2>
-                  <p className="absolute inset-x-5 top-[calc(84svh-clamp(5.5rem,12svh,8rem))] text-base leading-snug md:static md:mt-6 md:max-w-[20rem] md:text-xl">
+                {/* The globe takes the room that is left below these. */}
+                <div ref={endRef} className={`${column} pt-[clamp(0px,20svh-7.4rem,5.5svh)] text-center md:pt-[3.4svh]`} style={{ opacity: 0 }}>
+                  <h2 className="text-balance text-[clamp(2.25rem,min(8vw,6svh),4rem)] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[clamp(2.25rem,min(4.2vw,8svh),3.9rem)]">
+                    {church.tagline}
+                  </h2>
+                  <p className="mt-[clamp(0.75rem,2svh,1.25rem)] text-balance text-[clamp(1.375rem,min(2.4vw,4.4svh),2.25rem)] leading-[1.2] tracking-[-0.015em]">
                     <VerseText verse={church.verses.send} />
                   </p>
                 </div>

@@ -96,6 +96,9 @@ These replace the sections above where they differ.
 ## Changes (2026-12-25): design built around the name
 - The net-casting scene opens the home page with the church name, Sunday time and directions; the tagline takes their place as the net is thrown.
 - Home order: scene, service times, come in person (the 3D map, full width), watch online, life together, mission, Net Youth, Sunday invite.
+- Between service times and come in person a jeepney drives in with the scroll and parks over the heading (`RideThere`), leading from when to where; the map's own jeepney follows. The people of the boats are on board.
+- From watch online the page goes back to the water: people of the boats, now in one boat, drift in over live waves (`SeaCrossing`) that run on into the Life together photo. The Sunday invitation begins under the same moving water (`WaterEdge`). The other joints stay plain on purpose.
+- The people in the boats look up at the visitor at random moments of their own (`glance`), a few at a time; the rest watch their work or each other. In the shared boat above Life together they mostly face the visitor. Faces stay blank.
 - Service times point out the next gathering, worked out from `on` in `src/content/church.ts` (Iligan City time).
 - Mission statements carry one-word headings (Reach, Bridge, Equip) that are not in the church's document. **Confirm.**
 - Core values are shown as the knots of a net. Red marks the main action; deep-water blue replaces black.
@@ -107,14 +110,15 @@ These replace the sections above where they differ.
 - Iligan City, Dipolog City and General Santos City are pinned by name over Mindanao (`places` in `src/content/church.ts`). The names fade out before the globe, which carries only the Iligan pin.
 - Other people fish around him (`src/lib/people.ts`, `src/lib/fleet.ts`): a young woman, a teenage boy, a mother with her child, an older man and a teenage girl close by, and a fleet behind them. Only those hauling lean: the mother sits with her child on her lap, the older man sits mending a net, and the others stand and wave (they use `boat-empty.webp`, the boat without painted feet). The boats are scattered with no rows or rings, and at "Bridge" they drift closer to him, each heading its own way. From above, many more boats come into sight across the whole sea, well spaced and thinning out with distance.
 - The mission words over the sea are highlighted by a straw-coloured brush stroke that sweeps in with the scroll. Straw, not red: red marks the main action. The one being read is brightest. There are no ropes between boats and no round nets beside them: both looked like webs.
-- The words along the climb live in `src/content/church.ts`: Matthew 4:19 during the throw, "You are not alone" with Matthew 28:20, the mission in short, then the tagline with Mark 16:15 beside the Earth. The tagline does not appear before the Earth. The footer carries the NIV credit. A "Skip to service times" button stays on screen during the climb.
+- The words along the climb live in `src/content/church.ts`: Matthew 4:19 during the throw, "You are not alone" with Matthew 28:20, the mission in short, then the tagline with Mark 16:15, centred above the Earth. The Earth drifts to the middle once the mission has gone, and sizes itself to the room below those words. The tagline does not appear before the Earth. The footer carries the NIV credit. A "Skip to service times" button stays on screen during the climb.
 - The coastlines in `public/maps/` come from Natural Earth (public domain).
 - Visitors who prefer reduced motion get the still scene without the climb, and devices without WebGL2 go straight on after the throw.
 
 ## Service times (25 December)
 
-Each gathering has a photo from the church's own albums (`gatheringPhotos`). Sunday worship is set large in white over
-the deep blue of the opening scene, and the straw brush marks the time of the next gathering, whichever it is. Drawn
+Everything fits on one screen, in two parts: the next gathering in white over its own photo (`gatheringPhotos`) and the
+deep blue of the opening scene, and the whole week by day beside it (`weekOf`). The straw brush marks the time in the photo
+only; a second one in the list competed with it. One photo per gathering, stacked, took two screens and hid the overview. Drawn
 boats were tried here and taken out: they belong to the opening scene, not to gatherings.
 
 ## One look on every page (25 December)
@@ -129,3 +133,6 @@ boats were tried here and taken out: they belong to the opening scene, not to ga
 - Life together shows 14 photos in two rows. The section fits on one screen and holds still while the rows slide in
   opposite directions; the page moves on once the last photo has been shown, after one screen of scrolling at most.
   Visitors can swipe a row too. With reduced motion nothing is held and the rows only move by hand.
+- The loading screen starts under water in the same blues: the logo rises, the straw brush marks the city, and the water
+  drains to the waterline of the home page (or off the screen on other pages). Shown once a visit, never with reduced
+  motion.
