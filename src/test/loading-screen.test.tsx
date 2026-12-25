@@ -22,6 +22,14 @@ describe('loading screen', () => {
     expect(document.body.style.overflow).toBe('hidden');
   });
 
+  it('opens under water, with the city marked by the straw brush', () => {
+    render(<LoadingScreen />);
+    expect(loader()!.querySelector('[data-sea]')).not.toBeNull();
+    const city = loader()!.querySelector('[data-city]')!;
+    expect(city.textContent).toBe('Iligan City');
+    expect(city.querySelector('svg')).not.toBeNull();
+  });
+
   it('closes on click and gives scrolling back', () => {
     render(<LoadingScreen />);
     fireEvent.click(loader()!);

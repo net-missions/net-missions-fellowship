@@ -13,6 +13,8 @@ export type View = {
   height: number;
   // How much of the height shows, on a screen shorter than the scene.
   seen?: number;
+  // How far down the closing words reach, in pixels. The whole Earth fits below them.
+  words?: number;
   // Where the boat floats before the camera moves, and how long it looks there, in pixels.
   boat: { x: number; y: number; length: number };
 };
@@ -73,12 +75,13 @@ export const paced = (way: number, wide: boolean) => {
 };
 
 // `z` runs from 0 (beside the boat) to 1 (the whole Earth).
-export const cameraAt = (z: number, { width, height, seen = height, boat }: View): Camera => {
+export const cameraAt = (z: number, { width, height, seen = height, words = seen * 0.33, boat }: View): Camera => {
   const wide = width >= 768;
   const focal = height * 1.15;
   const near = (focal * BOAT_LENGTH) / boat.length;
-  // Far enough away for the globe to have this radius on the screen.
-  const radius = wide ? Math.min(seen * 0.345, width * 0.24) : Math.min(width * 0.42, seen * 0.225);
+  // Far enough away for the globe to fill the room under the closing words.
+  const [top, bottom] = [words + seen * 0.03, seen * 0.97];
+  const radius = Math.min(Math.max(bottom - top, seen * 0.3) / 2, width * 0.42);
   const far = EARTH / Math.sin(Math.atan(radius / focal)) - EARTH;
   // Each step multiplies the distance, so the climb looks even. It starts and ends gently.
   const s = slowed(z, wide ? 0.71 : 0.68);
@@ -88,8 +91,10 @@ export const cameraAt = (z: number, { width, height, seen = height, boat }: View
   return {
     distance,
     pitch: (between(z, 0.015, 0.33) * Math.PI) / 2,
-    x: mix(boat.x, width * (wide ? 0.74 : 0.5), move),
-    y: mix(boat.y, seen * (wide ? 0.58 : 0.59), move),
+    // On wide screens it keeps to the right of the mission, then drifts to the middle.
+    // It moves down for the closing words only after the names of the cities have gone.
+    x: mix(mix(boat.x, width * (wide ? 0.74 : 0.5), move), width / 2, between(z, 0.32, 0.6)),
+    y: mix(mix(boat.y, seen * 0.58, move), (top + bottom) / 2, between(z, 0.74, 0.96)),
     focal,
     scale: near / distance,
   };

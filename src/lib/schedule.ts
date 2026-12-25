@@ -9,6 +9,22 @@ const minutesOf = (time: string) => {
   return ((Number(hour) % 12) + (half === 'PM' ? 12 : 0)) * 60 + Number(minute);
 };
 
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// The week as people read it: each day that has a gathering, with its gatherings in order of time.
+export const weekOf = (services: Service[]) =>
+  DAYS.map((day, weekday) => ({
+    day,
+    weekday,
+    services: services.filter(({ on }) => on.weekdays.includes(weekday)).sort((a, b) => minutesOf(a.time) - minutesOf(b.time)),
+  })).filter(({ services }) => services.length > 0);
+
+// "5:30–6:30 PM", or only the start when no end is given.
+export const hoursOf = ({ time, ends }: Service) => {
+  if (!ends) return time;
+  return time.slice(-2) === ends.slice(-2) ? `${time.slice(0, -3)}–${ends}` : `${time}–${ends}`;
+};
+
 // The next regular gathering after `now`, and how to say its day. Visitors in another
 // time zone still get the day it is in Iligan City.
 export const nextGathering = (services: Service[], now = new Date()) => {
@@ -26,6 +42,6 @@ export const nextGathering = (services: Service[], now = new Date()) => {
       .sort((a, b) => minutesOf(a.time) - minutesOf(b.time));
     if (!service) continue;
     const day = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
-    return { service, day: away === 0 ? 'today' : away === 1 ? 'tomorrow' : day };
+    return { service, weekday: date.getUTCDay(), day: away === 0 ? 'today' : away === 1 ? 'tomorrow' : day };
   }
 };

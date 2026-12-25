@@ -33,7 +33,7 @@ const Contact = () => (
       <RouteSteps />
     </section>
     <section className={`${column} py-20 md:py-28`}>
-      <h2 className={`${title} mb-10`}>Service times</h2>
+      <h2 className={`${title} mb-6 md:mb-8`}>Service times</h2>
       <ServiceTimes />
     </section>
   </>

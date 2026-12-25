@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '@/App';
+import { gatheringPhotos } from '@/content/photos';
+import { nextGathering } from '@/lib/schedule';
 import { church } from '@/content/church';
 
 const open = (path: string) =>
@@ -67,33 +69,30 @@ describe('site', () => {
     });
   });
 
-  it.each(['/', '/contact'])('%s lists every regular gathering', (path) => {
-    const { container } = open(path);
-    for (const text of [
-      /Worship service.*Sundays.*9:00 AM/,
-      /Midweek service.*Wednesdays.*5:30 PM.*until 6:30 PM/,
-      /Prayer meeting.*Tuesdays and Thursdays.*5:30 PM.*until 6:30 PM/,
-      /Youth fellowship.*Saturdays.*2:30 PM/,
-      /Men’s discipleship.*Tuesdays.*5:00 AM.*until 6:00 AM/,
-      /Women’s intercession.*Saturdays.*1:00 PM.*until 2:00 PM/,
-      /Worship night.*First Sunday of the month.*5:30 PM/,
-      /Prayer and fasting.*Second Saturday of the month.*10:00 AM/,
-    ]) {
-      expect(container.textContent).toMatch(text);
-    }
+  it.each(['/', '/contact'])('%s lists the whole week by day, in order of time', (path) => {
+    open(path);
+    const section = screen.getByRole('heading', { name: 'Service times' }).closest('section')!;
+    const days = [...section.querySelectorAll('div > ul > li')].map((li) => li.textContent);
+    expect(days).toHaveLength(5);
+    expect(days[0]).toMatch(/Sunday9:00 AM Worship service5:30 PM Worship night First Sunday of the month$/);
+    expect(days[1]).toMatch(/Tuesday5:00–6:00 AM Men’s discipleship5:30–6:30 PM Prayer meeting$/);
+    expect(days[2]).toMatch(/Wednesday5:30–6:30 PM Midweek service$/);
+    expect(days[3]).toMatch(/Thursday5:30–6:30 PM Prayer meeting$/);
+    expect(days[4]).toMatch(/Saturday10:00 AM Prayer and fasting Second Saturday of the month1:00–2:00 PM Women’s intercession2:30 PM Youth fellowship$/);
   });
 
-  it.each(['/', '/contact'])('%s points out one coming gathering', (path) => {
-    expect(open(path).container.textContent?.match(/Next one is/g)).toHaveLength(1);
-  });
-
-  it.each(['/', '/contact'])('%s marks the time of the coming gathering only, and shows each beside a photo', (path) => {
+  it.each(['/', '/contact'])('%s shows the next gathering beside its photo, with the only highlight', (path) => {
     const { container } = open(path);
-    const times = container.querySelector('dl')!;
-    expect(times.querySelectorAll('img')).toHaveLength(church.services.length);
-    const marked = [...times.querySelectorAll('dd')].filter((dd) => dd.querySelector('svg'));
-    expect(marked).toHaveLength(1);
-    expect(marked[0].textContent).toMatch(/Next one is/);
+    const next = nextGathering(church.services)!;
+    const panel = container.querySelector('[data-next]')!;
+    expect(panel.textContent).toBe(`Next gathering${next.service.name}${next.day}${next.service.time}`);
+    expect(panel.querySelector('img')!.getAttribute('src')).toBe(gatheringPhotos[church.services.indexOf(next.service)].src);
+    expect(panel.querySelector('svg')).not.toBeNull();
+    const section = panel.closest('section')!;
+    expect(section.querySelector('li svg')).toBeNull();
+    const current = section.querySelectorAll('li[aria-current]');
+    expect(current).toHaveLength(1);
+    expect(current[0].textContent).toContain(next.service.name);
   });
 
   it('gives the Sunday invitation and directions in the opening of the home page', () => {

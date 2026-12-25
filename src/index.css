@@ -122,10 +122,3 @@ All colors MUST be HSL.
     @apply bg-surface text-foreground antialiased;
   }
 }
-
-@layer components {
-  /* Red field of the loading screen. */
-  .bg-hero {
-    background: linear-gradient(160deg, hsl(0 83% 40%), hsl(0 79% 22%));
-  }
-}

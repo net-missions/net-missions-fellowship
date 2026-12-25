@@ -1,9 +1,11 @@
 // The other boats out fishing around him. They are scattered as boats at sea are,
 // some near each other and some alone, with no rows or rings. Places are in metres from his boat: x to the right, y away.
-import { drawFisherman, drawGrip, haulAt, holdAt, mendAt, palmsAt, waveAt } from '@/lib/fisherman';
+import { drawFacing } from '@/lib/facing';
+import { drawFisherman, drawGrip, haulAt, mendAt, palmsAt } from '@/lib/fisherman';
+import { glance } from '@/lib/glance';
 import { drawBoat, SMALLEST } from '@/lib/from-above';
 import { asOne, clamp, createPen, INK, mix, points, SKIN, smooth, trace, type Point } from '@/lib/ink';
-import { BLACK_HAIR, PEOPLE, type Look } from '@/lib/people';
+import { PEOPLE, type Look } from '@/lib/people';
 import type { Camera } from '@/lib/voyage';
 
 const BOATS = 58;
@@ -129,28 +131,6 @@ const paintBoat = (ctx: CanvasRenderingContext2D, picture: HTMLImageElement, str
   ctx.putImageData(image, 0, 0);
 };
 
-const PIGTAIL = points([948, 486], [976, 494], [984, 524], [974, 544], [974, 544], [962, 520], [944, 508]);
-const FRINGE = points([888, 500], [894, 474], [926, 462], [956, 476], [962, 510], [950, 530], [950, 530], [938, 502], [910, 492]);
-const BODY = points([882, 634], [888, 582], [908, 548], [944, 546], [966, 578], [974, 634], [974, 634], [930, 640], [882, 634]);
-
-// A little girl on her mother's lap, who waves too.
-const drawChild = (ctx: CanvasRenderingContext2D, line: number, time: number) => {
-  const { fill, outline, limb } = createPen(ctx, line);
-  const both = (shape: typeof BODY, color: string) => {
-    fill(shape, color);
-    outline(shape);
-  };
-  limb(points([914, 618], [870, 632], [862, 674]), [14, 13, 9], SKIN);
-  both(PIGTAIL, BLACK_HAIR);
-  both(BODY, '#e3a526');
-  limb([{ x: 924, y: 512 }, { x: 924, y: 514 }], [34, 34], SKIN);
-  both(FRINGE, BLACK_HAIR);
-  const at = (time + 3) % 7;
-  const up = smooth(clamp(at / 0.5)) * (1 - smooth(clamp((at - 3.4) / 0.6)));
-  const side = 9 * up * Math.sin(at * Math.PI * 2.6);
-  limb(points([914, 572], [mix(890, 884, up), mix(602, 562, up)], [mix(864, 872, up) + side, mix(612, 526, up)]), [11, 10, 9], SKIN);
-};
-
 // The net being mended, hanging from the two hands into the boat.
 const drawMending = (ctx: CanvasRenderingContext2D, far: Point, near: Point, line: number) => {
   const foot = 640;
@@ -194,32 +174,53 @@ const ROPE_FROM = { x: -8, y: PICTURE.line };
 
 type Doing = Pick<FleetBoat, 'look' | 'does' | 'beat'>;
 
+// Those who have turned to the visitor stand or sit down inside the hull.
+const inside = (does: FleetBoat['does']): does is 'wave' | 'hold' => does === 'wave' || does === 'hold';
+// What lies in front of them: the near side of the hull, and the two poles that cross it.
+const inFront = (ctx: CanvasRenderingContext2D) => {
+  ctx.beginPath();
+  ctx.moveTo(0, PICTURE.height);
+  for (const [x, y] of [[0, 555], [60, 606], [285, 647], [390, 661], [600, 666], [740, 663], [860, 653], [960, 643], [1052, 623], [1200, 555], [1200, PICTURE.height]]) ctx.lineTo(x, y);
+  ctx.closePath();
+  for (const pole of [
+    [[326, 620], [345, 603], [372, 601], [404, 621], [470, 664], [440, 674], [392, 642], [364, 621], [346, 631], [330, 633]],
+    [[838, 589], [864, 591], [902, 610], [992, 646], [960, 657], [904, 633], [860, 611], [838, 602]],
+  ]) {
+    pole.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+  }
+  ctx.clip();
+};
+// Draws the people, then the front of the boat over them.
+const seated = (ctx: CanvasRenderingContext2D, boat: CanvasImageSource, top: number, people: () => void) => {
+  people();
+  ctx.save();
+  inFront(ctx);
+  ctx.drawImage(boat, 0, -top, PICTURE.width, PICTURE.height + top);
+  ctx.restore();
+};
+
 // Someone in their boat, hauling in a rope hand over hand, waving, or mending a net.
-export const paintPerson = (ctx: CanvasRenderingContext2D, { look, does, beat }: Doing, scale: number, time: number) => {
+export const paintPerson = (ctx: CanvasRenderingContext2D, { look, does, beat }: Doing, scale: number, time: number, face = glance(time, beat)) => {
   const person = PEOPLE[look];
   const line = Math.max(3.8, 1.15 / scale);
-  if (does === 'hold') {
-    drawFisherman(ctx, holdAt(time), scale, person, () => {
-      ctx.save();
-      ctx.translate(-268, -112);
-      drawChild(ctx, line, time);
-      ctx.restore();
-    });
-    return;
-  }
-  if (does === 'wave') {
-    drawFisherman(ctx, waveAt(time + beat * 8), scale, person);
+  if (inside(does)) {
+    ctx.save();
+    ctx.translate(620, 0);
+    drawFacing(ctx, person, does, scale, time + beat * 8, { face });
+    ctx.restore();
     return;
   }
   if (does === 'mend') {
-    const pose = mendAt(time);
+    const pose = { ...mendAt(time), face };
     const { near, far } = palmsAt(pose);
     drawFisherman(ctx, pose, scale, person);
     drawMending(ctx, far, near, line);
     drawGrip(ctx, pose, scale);
     return;
   }
-  const { pose, rope } = haulAt(time / (3 + beat * 0.8) + beat * 3.7, ROPE_FROM);
+  const { pose: hauling, rope } = haulAt(time / (3 + beat * 0.8) + beat * 3.7, ROPE_FROM);
+  const pose = { ...hauling, face };
   drawFisherman(ctx, pose, scale, person);
   ctx.strokeStyle = INK;
   ctx.lineWidth = Math.max(4, 1 / scale);
@@ -231,14 +232,26 @@ export const paintPerson = (ctx: CanvasRenderingContext2D, { look, does, beat }:
 
 const TALL = ((PICTURE.height + PICTURE.above) / PICTURE.width) * 7;
 // The boat alone, or with its person already in it.
-const fromSide = (picture: HTMLImageElement, { look, does }: Doing, metre: number, manned: boolean) =>
-  stamp(`side ${look} ${manned ? does : does === 'haul'}`, metre, 128, [7, TALL], (ctx, size) => {
+const fromSide = (picture: HTMLImageElement, { look, does, beat }: Doing, metre: number, manned: boolean) => {
+  // Far off they hold still, about one in three of them looking our way.
+  const face = beat > 0.67 ? 1 : 0;
+  return stamp(`side ${look} ${manned ? `${does} ${face}` : does === 'haul'}`, metre, 128, [7, TALL], (ctx, size) => {
     const scale = (size * 7) / PICTURE.width;
     ctx.scale(scale, scale);
     ctx.translate(0, PICTURE.above);
     paintBoat(ctx, picture, PEOPLE[look].stripe);
-    if (manned) paintPerson(ctx, { look, does, beat: look * 0.1 }, scale, 1.4);
+    if (!manned) return;
+    const paint = () => paintPerson(ctx, { look, does, beat: look * 0.1 }, scale, 1.4, face);
+    if (!inside(does)) {
+      paint();
+      return;
+    }
+    const boat = document.createElement('canvas');
+    Object.assign(boat, { width: ctx.canvas.width, height: ctx.canvas.height });
+    boat.getContext('2d')?.drawImage(ctx.canvas, 0, 0);
+    seated(ctx, boat, PICTURE.above, paint);
   });
+};
 
 const fromTop = (look: number, metre: number) =>
   stamp(`top ${look}`, metre, 64, [8, 4], (ctx, size) => {
@@ -320,7 +333,10 @@ export const drawFleet = (ctx: CanvasRenderingContext2D, { camera, width, height
       if (drawn) {
         const paint = (on: CanvasRenderingContext2D) => {
           on.drawImage(drawn, 0, -PICTURE.above, PICTURE.width, PICTURE.height + PICTURE.above);
-          if (live) paintPerson(on, boat, scale, time);
+          if (!live) return;
+          const people = () => paintPerson(on, boat, scale, time);
+          if (inside(boat.does)) seated(on, drawn, PICTURE.above, people);
+          else people();
         };
         if (live) {
           const m = at.metre;
@@ -342,5 +358,35 @@ export const drawFleet = (ctx: CanvasRenderingContext2D, { camera, width, height
     }
     ctx.restore();
   }
+  ctx.restore();
+};
+
+// Some of them together in one boat, looking out at the visitor, for the way into "Life together".
+// The young woman waves with her other arm, so the two who wave open outward. This boat is a welcome, so
+// they mostly face us, and now and then one of them looks at the others.
+const CREW: (Doing & { x: number; other?: boolean })[] = [
+  { look: 5, does: 'wave', beat: 0.05, x: 350 },
+  { look: 0, does: 'wave', beat: 0.6, x: 892, other: true },
+  { look: 2, does: 'hold', beat: 0, x: 620 },
+];
+// Draws them `length` pixels from bow to stern, with the waterline at the origin.
+export const drawTogether = (ctx: CanvasRenderingContext2D, length: number, time: number) => {
+  const boat = emptyBoat();
+  if (!ready(boat)) return;
+  const scale = length / PICTURE.width;
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.translate(-PICTURE.width / 2, -PICTURE.line);
+  ctx.drawImage(boat, 0, 0, PICTURE.width, PICTURE.height);
+  seated(ctx, boat, 0, () => {
+    for (const { x, look, does, beat, other } of CREW) {
+      if (!inside(does)) continue;
+      ctx.save();
+      ctx.translate(x, 0);
+      if (other) ctx.scale(-1, 1);
+      drawFacing(ctx, PEOPLE[look], does, scale, time + beat * 8, { face: 1 - glance(time * 0.8, beat + 0.2), other: does === 'wave' });
+      ctx.restore();
+    }
+  });
   ctx.restore();
 };
