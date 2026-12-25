@@ -22,7 +22,7 @@ describe('photo row', () => {
     const rows = [...container.querySelectorAll<HTMLElement>('[role="group"]')];
     expect(rows).toHaveLength(2);
     expect(rows.every((row) => row.tabIndex === 0 && row.getAttribute('aria-label'))).toBe(true);
-    expect(PHOTOS.length).toBeGreaterThanOrEqual(12);
+    expect(PHOTOS.length).toBeGreaterThanOrEqual(24);
   });
 
   it('leaves out photos shown elsewhere on the home page', () => {

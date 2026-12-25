@@ -50,8 +50,8 @@ const LifeTogether = () => {
       // Unlike innerHeight, this stays the same while a phone hides its address bar.
       const tall = document.documentElement.clientHeight;
       const far = rows.map(({ element }) => element.scrollWidth - element.clientWidth);
-      // Long enough to see every photo, but never more than about one screen of scrolling.
-      travel = Math.min(Math.max(0, ...far) * 0.75, tall);
+      // Long enough to see every photo, but never much more than one screen of scrolling.
+      travel = Math.min(Math.max(0, ...far) * 0.5, tall * 1.2);
       top = Math.min(MENU, tall - inner.offsetHeight);
       inner.style.top = `${top}px`;
       outer.style.height = `${inner.offsetHeight + travel}px`;
