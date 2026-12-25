@@ -3,6 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Publishing an update removes the old files, so a page from before it can ask for a script
+         that is gone and stay empty. Reload once to get the new version. This has to come first,
+         and cannot live in the app, because the app is what fails to load. -->
+    <script>
+      (function () {
+        var KEY = 'nmf-reloaded-for';
+        var reloading = false;
+        var app = function () {
+          var script = document.querySelector('script[type="module"][src]');
+          return script ? script.src : '';
+        };
+        var reloadOnce = function () {
+          if (reloading) return;
+          // Remembering the script means the same old page never reloads twice.
+          try {
+            if (sessionStorage.getItem(KEY) === app()) return;
+            sessionStorage.setItem(KEY, app());
+          } catch (e) {
+            return;
+          }
+          reloading = true;
+          // A moment for the new version to be ready everywhere.
+          setTimeout(function () { location.reload(); }, 1000);
+        };
+        // The app's own script or styles did not load.
+        addEventListener('error', function (event) {
+          var file = event.target && (event.target.src || event.target.href);
+          var ours = /^(SCRIPT|LINK)$/.test(event.target && event.target.tagName);
+          if (ours && String(file).indexOf(location.origin + '/assets/') === 0) reloadOnce();
+        }, true);
+        // A part loaded later did not arrive. Reload only if the site was updated, not when offline.
+        addEventListener('vite:preloadError', function () {
+          fetch(app(), { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+            if (/html/.test(response.headers.get('content-type') || '')) reloadOnce();
+          }, function () {});
+        });
+      })();
+    </script>
     <title>Net Missions Fellowship | Iligan City</title>
     <meta name="description" content="Net Missions Fellowship, a Christian church in Greenvalley, Iligan City. Service times, livestreams, directions and contact details." />
     <link rel="icon" type="image/png" href="/favicon.png" />
