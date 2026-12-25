@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaf5">
+  <title>Register | Anchored Youth Camp 2026</title>
+  <meta name="description" content="Sign up for the NET Missions Fellowship youth camp, December 20–23, 2026 in Iligan City.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NET Missions Fellowship">
+  <meta property="og:title" content="Register for Anchored Youth Camp 2026">
+  <meta property="og:description" content="Sign up for the NET Missions Fellowship youth camp, December 20–23, 2026 in Iligan City.">
+  <meta property="og:url" content="https://anchored.netmissionsfellowship.com/register">
+  <meta property="og:image" content="https://anchored.netmissionsfellowship.com/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anchored Youth Camp 2026, December 20–23, NET Missions Fellowship, with the camp anchor">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <script type="module" crossorigin src="./assets/register-BOHi7ORO.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/logic-Dp3qJWsu.js">
+  <link rel="modulepreload" crossorigin href="./assets/data-C_7Zue9w.js">
+  <link rel="stylesheet" crossorigin href="./assets/logic-DbXBlFOu.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="./index.html"><img src="./anchor-mark.webp" alt="" width="34" height="46"><span><b>Anchored</b><small>NET Missions Fellowship&nbsp;· Youth Camp 2026</small></span></a>
+  </header>
+  <main class="narrow" id="main">
+    <a class="back" href="./index.html">Back to camp page</a>
+    <div id="intro">
+      <h1>Register for camp</h1>
+      <p class="muted">December 20–23, 2026. All fields are required.</p>
+    </div>
+    <p class="notice" id="demo" hidden>Practice mode: registrations are not sent to the organizers yet.</p>
+    <form id="form" class="register" novalidate>
+      <section>
+        <h2>Camper</h2>
+        <div class="field">
+          <label for="full_name">Complete name</label>
+          <input id="full_name" name="full_name" type="text" aria-describedby="full_name-error" autocomplete="name" maxlength="120">
+          <p class="field-error" id="full_name-error" data-error="full_name"></p>
+        </div>
+        <fieldset class="field" aria-describedby="city-error">
+          <legend>City</legend>
+          <div class="segmented" data-choices="city"></div>
+          <p class="field-error" id="city-error" data-error="city"></p>
+        </fieldset>
+        <div class="field">
+          <label for="age">Age</label>
+          <input id="age" name="age" type="number" aria-describedby="age-error" class="short" min="5" max="80" inputmode="numeric">
+          <p class="field-error" id="age-error" data-error="age"></p>
+        </div>
+      </section>
+      <section>
+        <h2>Parent or guardian</h2>
+        <div class="field">
+          <label for="guardian_name">Their name</label>
+          <input id="guardian_name" name="guardian_name" type="text" aria-describedby="guardian_name-error" maxlength="120">
+          <p class="field-error" id="guardian_name-error" data-error="guardian_name"></p>
+        </div>
+        <div class="field">
+          <label for="contact_number">Contact number</label>
+          <input id="contact_number" name="contact_number" type="tel" aria-describedby="contact_number-error" maxlength="20" placeholder="0917 123 4567">
+          <p class="field-error" id="contact_number-error" data-error="contact_number"></p>
+        </div>
+      </section>
+      <section>
+        <h2>Health and shirt</h2>
+        <div class="field">
+          <label for="medical">Allergies or medical condition</label>
+          <input id="medical" name="medical" type="text" aria-describedby="medical-error" maxlength="500" placeholder="Write None if there is nothing">
+          <p class="field-error" id="medical-error" data-error="medical"></p>
+        </div>
+        <fieldset class="field" aria-describedby="shirt_size-error">
+          <legend>T-shirt size</legend>
+          <div class="segmented" data-choices="shirt_size"></div>
+          <p class="field-error" id="shirt_size-error" data-error="shirt_size"></p>
+        </fieldset>
+      </section>
+      <section>
+        <h2>Payment</h2>
+        <fieldset class="field" aria-describedby="payment_method-error">
+          <legend>How will you pay?</legend>
+          <div class="segmented" data-choices="payment_method"><label><input type="radio" name="payment_method" value="gcash"><span>GCash now</span></label><label><input type="radio" name="payment_method" value="onsite"><span>Pay on arrival</span></label></div>
+          <p class="field-error" id="payment_method-error" data-error="payment_method"></p>
+        </fieldset>
+        <div class="gcash" id="gcash" hidden>
+          <p>Send <strong data-camp="fee"></strong> by GCash to <strong data-camp="gcashName"></strong> (<span data-camp="gcashNumber"></span>), then attach a screenshot of the receipt.</p>
+          <img id="qr" alt="GCash QR code" hidden>
+        <div class="field">
+          <label for="receipt">Receipt screenshot</label>
+          <input id="receipt" name="receipt" type="file" aria-describedby="receipt-error" accept="image/jpeg,image/png,image/webp">
+          <p class="field-error" id="receipt-error" data-error="receipt"></p>
+        </div>
+        </div>
+      </section>
+      <section>
+        <div class="field">
+          <label class="check"><input name="consent" type="checkbox" aria-describedby="consent-error">
+            <span>I agree that NET Missions Fellowship may keep and use these details to run the youth camp.</span></label>
+          <p class="field-error" id="consent-error" data-error="consent"></p>
+        </div>
+        <div class="field" id="guardian-consent" hidden>
+          <label class="check"><input name="guardian_consent" type="checkbox" aria-describedby="guardian_consent-error">
+            <span>My parent or guardian allows me to join the camp and agrees to the use of these details.</span></label>
+          <p class="field-error" id="guardian_consent-error" data-error="guardian_consent"></p>
+        </div>
+      </section>
+      <p class="alert" id="problem" role="alert"></p>
+      <button class="btn primary large block" type="submit">Register</button>
+    </form>
+    <section id="done" class="done" tabindex="-1" hidden>
+      <h1>Registration sent</h1>
+      <p id="done-text"></p>
+      <a class="btn" href="./register.html">Register another camper</a>
+    </section>
+  </main>
+</body>
+</html>

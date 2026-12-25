@@ -31,3 +31,6 @@ dist-ssr
 
 # MCP configuration
 .mcp.json
+
+# Local Cloudflare dev state
+.wrangler

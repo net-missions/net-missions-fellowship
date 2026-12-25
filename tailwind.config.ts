@@ -24,6 +24,7 @@ export default {
 			},
 			colors: {
 				ember: 'hsl(var(--ember))',
+				deep: 'hsl(var(--deep))',
 				surface: 'hsl(var(--surface))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',

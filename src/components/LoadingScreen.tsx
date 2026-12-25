@@ -87,7 +87,9 @@ const LoadingScreen = () => {
         .fromTo('[data-bloom]', { scale: 0.2 }, { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'power3.out' }, 1)
         // 4. The name and city.
         .to('[data-word]', { yPercent: 0, duration: 0.55, ease: 'back.out(1.7)', stagger: 0.09 }, 1.25)
-        .to('[data-city]', { autoAlpha: 1, duration: 0.4 }, 1.7);
+        .to('[data-city]', { autoAlpha: 1, duration: 0.4 }, 1.7)
+        // Brisk, so visitors are not kept from the page.
+        .timeScale(1.5);
 
       // The flame keeps flickering, and sparks keep rising from it.
       const flicker = gsap.to('[data-flicker]', {
@@ -115,7 +117,7 @@ const LoadingScreen = () => {
           if (done) return;
           const mark = root?.querySelector('[data-mark]')?.getBoundingClientRect();
           const target = document.querySelector('header img')?.getBoundingClientRect();
-          const outro = gsap.timeline({ delay: 0.45, onComplete: close });
+          const outro = gsap.timeline({ delay: 0.2, onComplete: close });
           outro
             .add(() => {
               flicker.kill();
