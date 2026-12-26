@@ -6,12 +6,16 @@ const code = readFileSync('index.html', 'utf8').match(/<script>([\s\S]*?)<\/scri
 const origin = 'https://church.test';
 
 type Handler = (event: { target?: unknown }) => void;
+const styles = (rules: number) => ({ tagName: 'LINK', rel: 'stylesheet', href: `${origin}/assets/index-old.css`, sheet: { cssRules: { length: rules } } });
 const openPage = (storage: Map<string, string>, script: string, contentType = 'text/javascript') => {
   const handlers: Record<string, Handler> = {};
   const reload = vi.fn();
   const page = {
     addEventListener: (type: string, handler: Handler) => (handlers[type] = handler),
-    document: { querySelector: () => ({ src: script }) },
+    document: {
+      querySelector: () => ({ src: script }),
+      addEventListener: (type: string, handler: Handler) => (handlers[type] = handler),
+    },
     location: { origin, reload },
     sessionStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) },
     fetch: async () => {
@@ -23,6 +27,7 @@ const openPage = (storage: Map<string, string>, script: string, contentType = 't
   return {
     reload,
     fail: (tagName: string, src: string) => handlers.error({ target: { tagName, src } }),
+    loadStyles: (rules: number) => handlers.load({ target: styles(rules) }),
     failLater: () => handlers['vite:preloadError']({}),
   };
 };
@@ -56,6 +61,16 @@ describe('reloading after an update', () => {
     later.fail('SCRIPT', `${origin}/assets/index-newer.js`);
     await vi.runAllTimersAsync();
     expect(later.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads once when only the styles are gone', async () => {
+    const storage = new Map<string, string>();
+    for (const [rules, times] of [[12, 0], [0, 1], [0, 0]]) {
+      const page = openPage(storage, old);
+      page.loadStyles(rules);
+      await vi.runAllTimersAsync();
+      expect(page.reload).toHaveBeenCalledTimes(times);
+    }
   });
 
   it('ignores photos and scripts from elsewhere', async () => {

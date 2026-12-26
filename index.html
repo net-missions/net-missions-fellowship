@@ -27,11 +27,18 @@
           // A moment for the new version to be ready everywhere.
           setTimeout(function () { location.reload(); }, 1000);
         };
+        var isOurs = function (element) {
+          var file = element && (element.src || element.href);
+          return /^(SCRIPT|LINK)$/.test(element && element.tagName) && String(file).indexOf(location.origin + '/assets/') === 0;
+        };
         // The app's own script or styles did not load.
         addEventListener('error', function (event) {
-          var file = event.target && (event.target.src || event.target.href);
-          var ours = /^(SCRIPT|LINK)$/.test(event.target && event.target.tagName);
-          if (ours && String(file).indexOf(location.origin + '/assets/') === 0) reloadOnce();
+          if (isOurs(event.target)) reloadOnce();
+        }, true);
+        // Styles that are gone come back as a web page, which counts as loaded but holds no rules.
+        document.addEventListener('load', function (event) {
+          var link = event.target;
+          if (link.rel === 'stylesheet' && isOurs(link) && link.sheet && !link.sheet.cssRules.length) reloadOnce();
         }, true);
         // A part loaded later did not arrive. Reload only if the site was updated, not when offline.
         addEventListener('vite:preloadError', function () {
