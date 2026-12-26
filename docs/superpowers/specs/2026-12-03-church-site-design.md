@@ -100,6 +100,7 @@ These replace the sections above where they differ.
 - From watch online the page goes back to the water: people of the boats, now in one boat, drift in over live waves (`SeaCrossing`) that run on into the Life together photo. The Sunday invitation begins under the same moving water (`WaterEdge`). The other joints stay plain on purpose.
 - The people in the boats look up at the visitor at random moments of their own (`glance`), a few at a time; the rest watch their work or each other. In the shared boat above Life together they mostly face the visitor. Faces stay blank.
 - Service times point out the next gathering, worked out from `on` in `src/content/church.ts` (Iligan City time).
+- The full mission statements are only on About; Home shows their short form in the opening scene.
 - Mission statements carry one-word headings (Reach, Bridge, Equip) that are not in the church's document. **Confirm.**
 - Core values are shown as the knots of a net. Red marks the main action; deep-water blue replaces black.
 - The fisherman is a jointed figure drawn in code (`src/lib/fisherman.ts`): he holds the net, winds up, throws, takes the rope and hauls in the catch. The boat and his feet are a picture, `public/photos/scene/boat.webp`, made from `fisherman.webp`.

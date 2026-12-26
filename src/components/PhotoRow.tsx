@@ -57,7 +57,7 @@ const PhotoRow = () => (
               loading="lazy"
               decoding="async"
               draggable={false}
-              className="h-[max(clamp(8rem,21svh,13.5rem),11.5vw)] w-auto max-w-none rounded-2xl bg-secondary"
+              className="h-[max(clamp(8rem,21svh,13.5rem),11.5vw)] w-auto max-[480px]:h-[clamp(8rem,min(41svh-7.4rem,46vw),11.75rem)] max-w-none rounded-2xl bg-secondary"
             />
           ))}
         </div>

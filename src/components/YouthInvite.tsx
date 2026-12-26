@@ -5,7 +5,7 @@ import { column, title, whitePill } from '@/lib/pill';
 
 // Net Youth on the home page: words on the deep blue, which runs into a photo of some of them.
 const YouthInvite = () => (
-  <section className={`${column} pb-20 md:pb-28`}>
+  <section className={`${column} py-20 md:py-28`}>
     <div className="grid overflow-hidden rounded-2xl bg-deep text-white md:grid-cols-[2fr_3fr]">
       <div className="relative order-first aspect-[4/3] md:order-last md:aspect-auto md:min-h-[26rem]">
         <CoverPhoto photo={youthTogether[0]} />

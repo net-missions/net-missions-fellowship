@@ -10,7 +10,7 @@ const photo = (name: string, alt: string, position?: string): Photo => ({
   position,
 });
 
-// Home and About pages, one for each mission statement, in the same order.
+// About page, one for each mission statement, in the same order.
 export const missionPhotos: Photo[] = [
   photo('baptism-circle', 'Ministers and baptism candidates standing in a circle in the sea'),
   photo('family-day-cluster', 'Church members of all ages holding up a banner at a family day'),

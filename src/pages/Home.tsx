@@ -1,6 +1,5 @@
 import JoinUs from '@/components/JoinUs';
 import LifeTogether from '@/components/LifeTogether';
-import Mission from '@/components/Mission';
 import NetScene from '@/components/NetScene';
 import RideThere from '@/components/RideThere';
 import SeaCrossing from '@/components/SeaCrossing';
@@ -20,7 +19,6 @@ const Home = () => (
     <JoinUs />
     <SeaCrossing />
     <LifeTogether />
-    <Mission />
     <YouthInvite />
     <SundayInvite />
   </>
