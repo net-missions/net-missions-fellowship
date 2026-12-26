@@ -4,7 +4,7 @@ import { church } from '@/content/church';
 import { missionPhotos } from '@/content/photos';
 import { column, title } from '@/lib/pill';
 
-// The three mission statements, each beside a photo of the church doing it.
+// The three mission statements on the About page, each beside a photo of the church doing it.
 const Mission = () => (
   <section className={`${column} py-20 md:py-28`}>
     <h2 className={title}>Our mission</h2>

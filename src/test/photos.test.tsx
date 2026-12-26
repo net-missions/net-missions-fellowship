@@ -22,7 +22,6 @@ const reduceMotion = (reduce: boolean) =>
   }));
 
 const galleries: [string, string, Photo[]][] = [
-  ['/', 'Our mission', missionPhotos],
   ['/about', 'Our mission', missionPhotos],
   ['/about', 'Our journey', journeyPhotos],
 ];

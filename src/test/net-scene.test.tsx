@@ -9,6 +9,11 @@ import { haulAt, palmsAt, poseAt } from '@/lib/fisherman';
 const place = { hand: { x: 800, y: 200 }, target: { x: 400, y: 500 }, haulX: 620, radius: 200, depth: 180 };
 
 describe('net scene', () => {
+  it('reaches the bottom of the screen when a phone hides its address bar', () => {
+    const { container } = render(<NetScene />);
+    expect(container.querySelector('section > div')!.className).toContain('h-[100lvh]');
+  });
+
   it('shows the tagline and the fisherman, even before the water loads', () => {
     render(<NetScene />);
     expect(screen.getByRole('heading', { name: church.tagline })).toBeTruthy();

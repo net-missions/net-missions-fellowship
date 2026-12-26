@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -43,6 +44,18 @@ describe('site', () => {
       expect(container.textContent).toContain(text);
     }
     expect(church.coreValues).toHaveLength(8);
+  });
+
+  it('leaves the full mission statements to the About page', () => {
+    const { container } = open('/');
+    for (const { text } of church.mission) expect(container.textContent).not.toContain(text);
+  });
+
+  it('camp registration is closed', () => {
+    const page = (name: string) => readFileSync(`public/anchored/${name}.html`, 'utf8');
+    expect(page('register')).toContain('Registration is closed');
+    expect(page('register')).not.toMatch(/<form|<input|<script/);
+    expect(page('index')).not.toContain('register.html');
   });
 
   it.each(['/about', '/youth', '/contact', '/nope'])('%s opens with its name over a photo', (path) => {

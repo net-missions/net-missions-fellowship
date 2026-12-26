@@ -52,8 +52,9 @@ const LifeTogether = () => {
       const far = rows.map(({ element }) => element.scrollWidth - element.clientWidth);
       // Long enough to see every photo, but never much more than one screen of scrolling.
       travel = Math.min(Math.max(0, ...far) * 0.5, tall * 1.2);
-      top = Math.min(MENU, tall - inner.offsetHeight);
-      inner.style.top = `${top}px`;
+      // Measured against the screen with a phone's address bar hidden, as it is on the way down.
+      inner.style.top = `min(${MENU}px, calc(100lvh - ${inner.offsetHeight}px))`;
+      top = parseFloat(getComputedStyle(inner).top) || 0;
       outer.style.height = `${inner.offsetHeight + travel}px`;
       way = 0;
       rows.forEach((row, i) => {
@@ -86,7 +87,8 @@ const LifeTogether = () => {
 
   return (
     <section ref={section}>
-      <div ref={held} className="sticky">
+      {/* Fills the screen below the menu, short of one gap; the big photo takes up the slack. */}
+      <div ref={held} className="sticky flex min-h-[calc(100lvh-5.25rem)] flex-col">
         <PhotoBanner photo={lifeTogether} low>
           <h2 className={`${column} ${title}`}>Life together</h2>
         </PhotoBanner>

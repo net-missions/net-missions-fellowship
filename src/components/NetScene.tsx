@@ -523,7 +523,8 @@ const NetScene = () => {
   return (
     <>
       <section ref={sectionRef} className={still ? undefined : `relative ${flies ? 'h-[calc(max(280svh,100rem)+600svh)]' : 'h-[max(280svh,100rem)]'}`}>
-        <div ref={stageRef} className={`${still ? 'relative' : 'sticky top-0'} h-[100svh] min-h-[46rem] md:min-h-[38rem] overflow-hidden`}>
+        {/* lvh: as tall as the screen once a phone hides its address bar, or the page would show below it. */}
+        <div ref={stageRef} className={`${still ? 'relative' : 'sticky top-0'} h-[100lvh] min-h-[46rem] md:min-h-[38rem] overflow-hidden`}>
           <svg
             aria-hidden
             data-depth="0.1"
@@ -711,6 +712,14 @@ const NetScene = () => {
               </p>
             ))}
           </div>
+          <h2 className="mt-16 text-3xl font-semibold tracking-[-0.025em]">Our mission</h2>
+          <ul className="mt-6 grid gap-8 text-xl leading-snug md:grid-cols-3">
+            {church.mission.map(({ heading, short }) => (
+              <li key={heading}>
+                <span className="font-semibold">{heading}.</span> {short}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>
