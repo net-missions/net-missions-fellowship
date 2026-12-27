@@ -516,6 +516,8 @@ const NetScene = () => {
   }, [still, flies]);
 
   const [sunday] = church.services;
+  // On a phone the water is drawn small, so its fish are drawn bigger.
+  const fishSize = window.innerWidth < 768 ? 1.6 : 1;
   const wordsClass = 'absolute left-5 top-[calc(clamp(5.5rem,12svh,8rem)+5.5svh)] w-[min(24rem,100%-2.5rem)] md:left-8 md:w-[min(28rem,42%)]';
   const verseClass = 'text-[clamp(1.75rem,min(3.8vw,6.6svh),3.4rem)] font-semibold leading-[1.08] tracking-[-0.03em]';
   const taglineClass = 'max-w-[11em] text-[clamp(2.25rem,min(5vw,8.5svh),4.5rem)] font-semibold leading-[1.05] tracking-[-0.03em]';
@@ -575,7 +577,7 @@ const NetScene = () => {
                     background="transparent"
                     waterColor="#4b7f9e"
                     waterLevel={TANK_LEVEL}
-                    life={{ fish: 8, crabs: 2, kelp: 6 }}
+                    life={{ fish: 14, fishSize, crabs: 2, kelp: 6 }}
                     interaction={{ scroll: false }}
                     entrance={FILLED}
                     splashRef={splash}

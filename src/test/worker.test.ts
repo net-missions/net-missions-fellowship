@@ -30,7 +30,7 @@ describe('link previews', () => {
   it('leaves the church website as it is', async () => {
     const { text } = await get('https://netmissionsfellowship.com/');
     expect(text).toBe(html);
-    expect(meta(text, 'og:image')).toBe('https://netmissionsfellowship.com/share.jpg');
+    expect(meta(text, 'og:image')).toBe('https://netmissionsfellowship.com/share.jpg?v=2');
   });
 
   it('does not touch files that are not pages', async () => {

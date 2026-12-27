@@ -64,6 +64,8 @@ const clothOf = (shot: Throw) => {
   const full = mix(mix(mix(0.8, 1.15, smooth(clamp(fly * 3))), 0.92, smooth(clamp((fly - 0.33) / 0.6))), 0.72, sink);
   const domed = 0.5 * open;
   const ride = smooth(clamp((fly - 0.8) / 0.2));
+  // Flapping fish shake the bag.
+  const shake = close ? 0.02 * close * flapping(time) * Math.sin(time * 13) : 0;
 
   const line = (turn: number) => {
     const angle = (turn + spin) * TURN;
@@ -86,7 +88,7 @@ const clothOf = (shot: Throw) => {
     const tied = 0.45 * Math.sin(Math.PI * Math.min(1, f / 0.97) ** 1.3) + 0.13 * f ** 12;
     const bag = mix(sack, tied, close ** 4);
     const fall = mix(mix(f, f ** 2.1, domed), f, close);
-    const stir = radius * f * (Math.sin(time * 1.3 + f * 4) * 0.035 * sink * (1 - 0.6 * close) + Math.sin(time * 1.1 + f * 5) * 0.014 * loose);
+    const stir = radius * f * (Math.sin(time * 1.3 + f * 4) * 0.035 * sink * (1 - 0.6 * close) + Math.sin(time * 1.1 + f * 5) * 0.014 * loose + shake);
     return {
       x: mix(crown.x, rim.x, f) + stir,
       y: mix(crown.y, rim.y, fall),
@@ -133,61 +135,105 @@ const ribbon = (ctx: CanvasRenderingContext2D, line: Point[], half: number[], cl
   ctx.closePath();
 };
 
-// The catch: where each fish ends up in the bag (shares of its half-width and height), its
-// size, the way it faces, and where it swims in from.
-const FISH = [
-  { x: -0.17, y: 0.47, size: 0.2, face: 1, from: [-1.1, 0.1] },
-  { x: 0.16, y: 0.58, size: 0.23, face: -1, from: [1.2, 0.3] },
-  { x: -0.09, y: 0.72, size: 0.21, face: 1, from: [-0.8, 0.5] },
-  { x: 0.09, y: 0.36, size: 0.16, face: -1, from: [0.9, 0.25] },
+// The catch, back to front: where each fish ends up in the bag (`x` a share of the net's
+// half-width at that height, `y` from the crown at 0 to the rim at 1), its size, the way it
+// faces and how it lies.
+export const CATCH = [
+  { x: 0.2, y: 0.5, size: 0.15, face: -1, lie: 0.5 },
+  { x: -0.36, y: 0.53, size: 0.17, face: 1, lie: -0.42 },
+  { x: 0.5, y: 0.57, size: 0.18, face: -1, lie: 0.3 },
+  { x: -0.1, y: 0.58, size: 0.16, face: 1, lie: 0.62 },
+  { x: -0.6, y: 0.63, size: 0.18, face: 1, lie: 0.34 },
+  { x: 0.58, y: 0.66, size: 0.19, face: -1, lie: -0.3 },
+  { x: 0.12, y: 0.66, size: 0.21, face: -1, lie: -0.4 },
+  { x: -0.4, y: 0.7, size: 0.21, face: 1, lie: -0.12 },
+  { x: 0.36, y: 0.75, size: 0.2, face: -1, lie: -0.14 },
+  { x: -0.08, y: 0.77, size: 0.23, face: 1, lie: 0.12 },
+  { x: -0.4, y: 0.82, size: 0.18, face: 1, lie: 0.52 },
+  { x: 0.3, y: 0.84, size: 0.18, face: -1, lie: -0.24 },
 ] as const;
+const BACKS = ['#7fa5bc', '#9dbccf', '#6d93ad'];
+
+const within = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
+
+// A packed fish lies still, then flaps hard for a moment. Each has its own time for it.
+const flapOf = (i: number, time: number) => Math.max(0, Math.sin(time * (0.9 + (i % 5) * 0.13) + i * 2.4)) ** 7;
+const flapping = (time: number) => CATCH.reduce((sum, _, i) => sum + flapOf(i, time), 0) / 3;
+
+// What each fish does at this moment. The net comes down over them, so they are inside it all
+// along: frightened, they dart from side to side; as it closes they have less and less room;
+// and in the bag they lie heaped at the bottom, flapping in turns.
+export const catchAt = (shot: Throw) => {
+  const { sink, close, ring, line, knot } = clothOf(shot);
+  const { time } = shot;
+  const middle = { ...line(0), sin: 0, fold: 0, hem: 0, flutter: 0, wave: 0 };
+  const loose = 1 - close;
+  return CATCH.map(({ x, y, face, lie }, i) => {
+    // Bursts of speed, not an even swing.
+    const pace = 2.1 + (i % 4) * 0.35;
+    const swim = time * pace + i * 2.1 + 0.55 * Math.sin(time * pace * 2 + i);
+    const side = within(x * mix(1, 0.75, loose) + 0.4 * loose * Math.sin(swim), -0.8, 0.8);
+    const high = within(mix(0.56 + 0.32 * ((i * 0.618) % 1), y, close) + 0.05 * loose * Math.sin(time * 1.6 + i * 1.7), 0.2, 0.9);
+    const flap = flapOf(i, time) * close;
+    const place = knot(ring(high), { ...middle, cos: side });
+    // It faces the way it swims, and turns quickly; heaped, it stays as it lies.
+    const heading = Math.tanh(4 * Math.cos(swim));
+    const turn = close > 0.75 ? face : heading;
+    return {
+      x: place.x,
+      y: place.y,
+      // Edge on, a fish is thin but never gone.
+      turn: (turn < 0 ? -1 : 1) * Math.max(0.3, Math.abs(turn)),
+      roll: lie * close + 0.22 * loose * Math.sin(time * 2.6 + i * 1.7) + 0.2 * flap * Math.sin(time * 13 + i),
+      bend: 0.05 * Math.sin(time * 3 + i) + 0.2 * loose * Math.sin(time * 11 + i * 1.3) + 0.4 * flap * Math.sin(time * 21 + i),
+      // Dim in the deep water at first, then clear as the net gathers them.
+      show: smooth(clamp((sink - 0.1) / 0.5)) * mix(0.6, 1, close),
+    };
+  });
+};
 
 export const drawCatch = (ctx: CanvasRenderingContext2D, shot: Throw, outline: string) => {
-  const { rim, crown, close } = netAt(shot);
-  if (close <= 0) return;
+  if (netAt(shot).sink <= 0.1) return;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  FISH.forEach(({ x, y, size, face, from }, i) => {
-    const wide = shot.radius * 0.8;
-    const away = 1 - close;
+  catchAt(shot).forEach(({ x, y, turn, roll, bend, show }, i) => {
     // A small net holds slightly bigger fish, so they still read on a phone.
-    const s = shot.radius * size * mix(0.68, 0.52, clamp((shot.radius - 110) / 130));
+    const s = shot.radius * CATCH[i].size * mix(0.68, 0.52, clamp((shot.radius - 110) / 130));
     ctx.save();
-    ctx.globalAlpha = clamp(close * 2.5);
-    ctx.translate(
-      mix(crown.x, rim.x, y) + (x + from[0] * away) * wide + Math.sin(shot.time * 1.4 + i * 2) * 2,
-      mix(crown.y, rim.y, y) + from[1] * away * wide + Math.cos(shot.time * 1.7 + i) * 2,
-    );
-    ctx.rotate(0.14 * Math.sin(shot.time * 2.2 + i * 1.7));
-    ctx.scale(face, 1);
+    ctx.globalAlpha = show;
+    ctx.translate(x, y);
+    ctx.rotate(roll);
+    ctx.scale(turn, 1);
     ctx.strokeStyle = outline;
     ctx.lineWidth = Math.max(0.9, s * 0.05);
-    const tail = s * 0.16 * Math.sin(shot.time * 7 + i);
+    // The body bends from behind the head, most of all at the tail.
+    const at = (px: number, py: number) => [px * s, (py + bend * 0.44 * Math.max(0, 0.35 - px) ** 2) * s] as const;
+    const curve = (a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]) => ctx.bezierCurveTo(...a, ...b, ...c);
     const body = () => {
       ctx.beginPath();
-      ctx.moveTo(s, 0);
-      ctx.bezierCurveTo(s * 0.62, -s * 0.44, -s * 0.12, -s * 0.46, -s * 0.66, -s * 0.07);
-      ctx.quadraticCurveTo(-s * 0.9, -s * 0.2 + tail, -s * 1.16, -s * 0.38 + tail);
-      ctx.quadraticCurveTo(-s * 0.98, tail, -s * 1.14, s * 0.36 + tail);
-      ctx.quadraticCurveTo(-s * 0.88, s * 0.2 + tail, -s * 0.66, s * 0.07);
-      ctx.bezierCurveTo(-s * 0.12, s * 0.46, s * 0.62, s * 0.44, s, 0);
+      ctx.moveTo(...at(1, 0));
+      curve(at(0.62, -0.44), at(-0.12, -0.46), at(-0.66, -0.07));
+      ctx.quadraticCurveTo(...at(-0.9, -0.2), ...at(-1.16, -0.38));
+      ctx.quadraticCurveTo(...at(-0.98, 0), ...at(-1.14, 0.36));
+      ctx.quadraticCurveTo(...at(-0.88, 0.2), ...at(-0.66, 0.07));
+      curve(at(-0.12, 0.46), at(0.62, 0.44), at(1, 0));
       ctx.closePath();
     };
     // The back fin, then the body with a pale belly.
-    ctx.fillStyle = i % 2 ? '#9dbccf' : '#7fa5bc';
+    ctx.fillStyle = BACKS[i % 3];
     ctx.beginPath();
-    ctx.moveTo(s * 0.3, -s * 0.32);
-    ctx.quadraticCurveTo(-s * 0.02, -s * 0.62, -s * 0.34, -s * 0.5);
-    ctx.lineTo(-s * 0.3, -s * 0.24);
+    ctx.moveTo(...at(0.3, -0.32));
+    ctx.quadraticCurveTo(...at(-0.02, -0.62), ...at(-0.34, -0.5));
+    ctx.lineTo(...at(-0.3, -0.24));
     ctx.fill();
     ctx.stroke();
     body();
     ctx.fill();
     ctx.fillStyle = '#eef4f7';
     ctx.beginPath();
-    ctx.moveTo(s, 0);
-    ctx.quadraticCurveTo(s * 0.1, -s * 0.06, -s * 0.66, s * 0.03);
-    ctx.bezierCurveTo(-s * 0.12, s * 0.46, s * 0.62, s * 0.44, s, 0);
+    ctx.moveTo(...at(1, 0));
+    ctx.quadraticCurveTo(...at(0.1, -0.06), ...at(-0.66, 0.03));
+    curve(at(-0.12, 0.46), at(0.62, 0.44), at(1, 0));
     ctx.fill();
     body();
     ctx.stroke();

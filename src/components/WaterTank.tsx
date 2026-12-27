@@ -83,6 +83,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 interface Life {
     fish: number
+    /** how big the fish are, 1 as drawn */
+    fishSize: number
     crabs: number
     kelp: number
 }
@@ -169,7 +171,7 @@ const DEFAULTS = {
     speed: 5,
     digitColor: "#F9F7F3",
 }
-const DEFAULT_LIFE: Life = { fish: 9, crabs: 4, kelp: 9 }
+const DEFAULT_LIFE: Life = { fish: 9, fishSize: 1, crabs: 4, kelp: 9 }
 const DEFAULT_PLACEMENT: Placement = { x: 0, y: 0, angle: 0, tilt: 0 }
 const DEFAULT_ENTRANCE: Entrance = { animate: true, delay: 0, stagger: 0.1 }
 const DEFAULT_INTERACTION: Interaction = { shake: 5, stir: true, grab: true, scroll: false }
@@ -2505,7 +2507,8 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             const nf = Math.round(clamp(num(c.lf.fish, DEFAULT_LIFE.fish), 0, 16))
             const nc = Math.round(clamp(num(c.lf.crabs, DEFAULT_LIFE.crabs), 0, 6))
             const nk = Math.round(clamp(num(c.lf.kelp, DEFAULT_LIFE.kelp), 0, 12))
-            const key = `${nf}|${nc}|${nk}`
+            const big = clamp(num(c.lf.fishSize, DEFAULT_LIFE.fishSize), 0.5, 2)
+            const key = `${nf}|${big}|${nc}|${nk}`
             if (key === lifeKey || !tank) return
             lifeKey = key
             const th = tank.h
@@ -2514,7 +2517,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             fish = []
             for (let i = 0; i < nf; i++) {
                 const old = prevFish[i]
-                const L = (0.062 + 0.032 * rnd()) * SIM_S
+                const L = (0.062 + 0.032 * rnd()) * SIM_S * big
                 const yf = 0.71 + 0.2 * rnd()
                 const f: Fish = old || {
                     x: th + (0.08 + 0.84 * rnd()) * Wm,
@@ -2535,6 +2538,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                     out: 1,
                     pitch: 0,
                 }
+                f.L = L
                 if (!old) f.face = f.dir
                 fish.push(f)
             }
@@ -3067,7 +3071,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             }
             for (let i = 0; i < fish.length; i++) {
                 const f = fish[i]
-                const sc = schools[i % 2]
+                const sc = schools[i % schools.length]
                 const lone = i % 4 === LONER
                 const gx = th + clamp(lone ? 1 - sc.x : sc.x, 0.1, 0.9) * Wm + f.ox * SIM_S * (lone ? 0.4 : 1)
                 const gy = th + (1 - (lone ? 1.6 - sc.y : sc.y)) * Hm + f.oy * SIM_S
