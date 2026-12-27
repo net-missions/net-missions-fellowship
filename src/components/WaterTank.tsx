@@ -289,14 +289,18 @@ const BEAM_PEAK = 0.19
 const KELP_X = [0.022, 0.093, 0.845, 0.928, 0.058, 0.885, 0.968, 0.142, 0.8, 0.19, 0.72, 0.27]
 const KELP_H = [0.31, 0.25, 0.28, 0.32, 0.19, 0.2, 0.22, 0.17, 0.16, 0.14, 0.15, 0.13]
 const CRAB_X = [0.42, 0.71, 0.24, 0.87, 0.57, 0.33]
+// The backs of the fish in the net, and two near them.
 const FISH_COLS: V3[] = [
-    [0.56, 0.72, 0.9],
-    [0.74, 0.82, 0.87],
-    [0.42, 0.6, 0.84],
-    [0.8, 0.85, 0.87],
-    [0.6, 0.76, 0.84],
+    [0.5, 0.65, 0.74],
+    [0.62, 0.74, 0.81],
+    [0.43, 0.58, 0.68],
+    [0.47, 0.67, 0.71],
+    [0.55, 0.67, 0.8],
 ]
 const SAND_TOP = 0.935
+// How near the surface the fish come, from the top of the tank: the boat's float is just above.
+// Each stops at a depth of its own, so frightened fish do not line up.
+const FISH_TOP = 0.715
 const SAND_CURVE = 0.075
 const SAND_CX = 0.47
 
@@ -1672,29 +1676,37 @@ void main() {
         // the stroke runs down the body and grows toward the tail
         float back = clamp((0.4 - p.x) / 1.35, 0.0, 1.0);
         p.y += amp * 0.2 * back * back * sin(ph - 3.0 * back);
-        float body = sdEll(p, vec2(0.14, 0.0), vec2(0.58, 0.31));
+        // drawn like the fish in the net: a pointed body, a forked tail, and one ink line round it all
+        vec2 q = p - vec2(0.2, 0.0);
+        float body = max(length(q - vec2(0.0, 0.706)), length(q + vec2(0.0, 0.706))) - 0.976;
         // narrowing to the root of the tail
-        float root = sdCapsule(p, vec2(-0.1, 0.0), vec2(-0.48, 0.0), 0.075);
-        float join = clamp(0.5 + 0.5 * (root - body) / 0.2, 0.0, 1.0);
-        body = mix(root, body, join) - 0.2 * join * (1.0 - join);
+        float root = sdCapsule(p, vec2(-0.1, 0.0), vec2(-0.52, 0.0), 0.06);
+        float join = clamp(0.5 + 0.5 * (root - body) / 0.12, 0.0, 1.0);
+        body = mix(root, body, join) - 0.12 * join * (1.0 - join);
         // the tail beats toward and away from the viewer, so it looks shorter and longer
-        float tx = (-0.42 - p.x) / (1.0 - 0.34 * amp * (0.5 + 0.5 * cos(ph - 2.6)));
-        float ty = p.y;
-        float tail = max(abs(ty) - (0.06 + 0.72 * tx), max(-tx - 0.02, tx - 0.52));
-        tail = max(tail, 0.8 * (tx - 0.38) - abs(ty));
-        float fin = sdCapsule(p, vec2(0.14, 0.26), vec2(-0.14, 0.33), 0.05);
+        float tx = (-0.44 - p.x) / (1.0 - 0.34 * amp * (0.5 + 0.5 * cos(ph - 2.6)));
+        float tail = max((abs(p.y) - (0.05 + 0.72 * tx)) * 0.81, max(-tx - 0.02, tx - 0.47));
+        tail = max(tail, 0.76 * (tx - 0.3 - 0.5 * abs(p.y)));
+        float fin = max(max(0.36 * (p.x - 0.34) + 0.93 * (p.y - 0.23), -0.9 * (p.x + 0.12) + 0.44 * (p.y - 0.3)), 0.12 - p.y) - 0.012;
         float sd = min(min(body, tail), fin);
-        float aa = fwidth(sd) + 1e-4;
-        cov = 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, sd);
-        col *= 0.84 + 0.3 * smoothstep(0.22, -0.22, p.y);
-        col = mix(col, col * 0.8, 1.0 - smoothstep(-aa, aa, max(tail, -body)));
-        // the side fin, sculling as it glides
-        float side = sdCapsule(p, vec2(0.2, -0.07), vec2(0.03, -0.15 - 0.06 * sin(ph * 0.5)), 0.045);
-        col = mix(col, col * 0.91, 1.0 - smoothstep(-aa, aa, side));
-        float eye = length(p - vec2(0.5, 0.06)) - 0.05;
-        col = mix(col, vec3(0.07, 0.09, 0.12), 1.0 - smoothstep(-aa, aa, eye));
+        // by height, which stays the same when a turning fish is seen narrow
+        float aa = fwidth(vUV.y * 0.62) + 1e-4;
+        float ink = max(0.02, 0.5 * aa);
+        cov = 1.0 - smoothstep(ink - 0.5 * aa, ink + 0.5 * aa, sd);
+        // the pale belly
+        float belly = max(body, p.y + 0.015 - 0.05 * q.x);
+        col = mix(col, vec3(0.93, 0.957, 0.97), 1.0 - smoothstep(-aa, aa, belly));
+        // round the body, the gill and the side fin, sculling as it glides
+        float line = abs(sd) - ink;
+        line = min(line, max(abs(body) - ink * 0.7, tail));
+        line = min(line, max(abs(body) - ink * 0.7, fin));
+        line = min(line, max(abs(length(p - vec2(0.24, 0.0)) - 0.24) - ink * 0.75, 0.4 - p.x));
+        float side = sdCapsule(p, vec2(0.2, -0.06), vec2(0.09, -0.09 - 0.035 * sin(ph * 0.5)), 0.004);
+        line = min(line, side - ink * 0.4);
+        line = min(line, length(p - vec2(0.6, 0.055)) - 0.042);
+        col = mix(col, vec3(0.06, 0.13, 0.17), 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, line));
         dryA = 0.0;
-        fog = 0.46;
+        fog = 0.24;
     } else {
         // crab, facing the viewer; uv spans the quad (aspect 1 : 0.7)
         vec2 p = vec2(vUV.x, vUV.y * 0.7);
@@ -1860,6 +1872,7 @@ interface Fish {
     fear: number
     out: number
     pitch: number
+    top: number
 }
 /** Where a group of fish is heading, as shares of the frame (y from the top). */
 interface School {
@@ -2284,7 +2297,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
         let fish: Fish[] = []
         // two groups, roaming apart; one fish in four keeps to itself
         const schools: School[] = [
-            { x: 0.3, y: 0.76, timer: 5 },
+            { x: 0.3, y: 0.8, timer: 5 },
             { x: 0.7, y: 0.84, timer: 8 },
         ]
         const roam = mulberry(977)
@@ -2518,7 +2531,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
             for (let i = 0; i < nf; i++) {
                 const old = prevFish[i]
                 const L = (0.062 + 0.032 * rnd()) * SIM_S * big
-                const yf = 0.71 + 0.2 * rnd()
+                const yf = 0.74 + 0.15 * rnd()
                 const f: Fish = old || {
                     x: th + (0.08 + 0.84 * rnd()) * Wm,
                     y: th + (1 - yf) * Hm,
@@ -2537,11 +2550,24 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                     fear: 0,
                     out: 1,
                     pitch: 0,
+                    top: FISH_TOP + 0.09 * ((i * 0.618) % 1),
                 }
                 f.L = L
                 if (!old) f.face = f.dir
                 fish.push(f)
             }
+            // they start clear of one another
+            for (let pass = 0; pass < 30; pass++)
+                for (const f of fish)
+                    for (const o of fish) {
+                        const ax = f.x - o.x
+                        const ay = (f.y - o.y) * 1.6
+                        const gap = Math.hypot(ax, ay)
+                        const want = (f.L + o.L) * 0.75
+                        if (f === o || gap === 0 || gap > want) continue
+                        f.x = clamp(f.x + (ax / gap) * (want - gap) * 0.3, th + f.L, th + Wm - f.L)
+                        f.y = clamp(f.y + (ay / gap) * (want - gap) * 0.3, th + 0.1 * Hm, th + (1 - f.top) * Hm)
+                    }
             crabs = []
             for (let i = 0; i < nc; i++)
                 crabs.push({
@@ -3067,7 +3093,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                 const step = 0.3 + 0.35 * roam()
                 const right = sc.x < 0.35 ? true : sc.x > 0.65 ? false : roam() < 0.5
                 sc.x = clamp(sc.x + (right ? step : -step), 0.12, 0.88)
-                sc.y = 0.73 + 0.14 * roam()
+                sc.y = 0.78 + 0.09 * roam()
             }
             for (let i = 0; i < fish.length; i++) {
                 const f = fish[i]
@@ -3115,9 +3141,9 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                     const ax = f.x - o.x
                     const ay = f.y - o.y
                     const gap = Math.hypot(ax, ay * 1.6)
-                    const want = (f.L + o.L) * 0.75
+                    const want = f.L + o.L
                     if (gap > want || gap === 0) continue
-                    const shove = (1 - gap / want) * 0.09 * SIM_S
+                    const shove = (1 - gap / want) * 0.17 * SIM_S
                     tvx += (ax / gap) * shove * 0.4
                     tvy += (Math.abs(ay) < 0.004 ? (f.oy > o.oy ? 1 : -1) : Math.sign(ay)) * shove
                 }
@@ -3137,7 +3163,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                 f.vy += (tvy - f.vy) * k
                 f.x = clamp(f.x + f.vx * dt, th + f.L * 0.5, th + Wm - f.L * 0.5)
                 const floor = th + (1 - sandTop((f.x - th) / Wm)) * Hm + f.L * 0.35
-                f.y = clamp(f.y + f.vy * dt, floor, th + Hm - f.L * 0.3)
+                f.y = clamp(f.y + f.vy * dt, floor, th + (1 - f.top) * Hm)
                 const climb = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 0.05 * SIM_S), -0.45, 0.45)
                 f.pitch += (climb - f.pitch) * Math.min(1, dt * 4)
             }
@@ -3322,7 +3348,7 @@ export default function FlotsamCistern(props: FlotsamCisternProps) {
                 const hl = f.L * 0.5
                 const hh = f.L * 0.31
                 // the x axis points where the nose does; |face| < 1 mid-turn
-                const sx = fx >= 0 ? Math.max(0.15, fx) : Math.min(-0.15, fx)
+                const sx = fx >= 0 ? Math.max(0.35, fx) : Math.min(-0.35, fx)
                 quad(f.x, f.y, ca * hl * sx, sa * hl * Math.abs(sx), -sa * hh * Math.sign(sx), ca * hh, 1, f.col, 8 * Math.round(20 * clamp(0.25 + 0.75 * f.kick, 0, 1)) + 0.5 + (f.phase % (2 * Math.PI)))
             }
         }
